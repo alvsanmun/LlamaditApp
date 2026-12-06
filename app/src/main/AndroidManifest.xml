@@ -38,6 +38,9 @@
     <!-- Radio: es lo único que usa internet (las emisoras y su directorio, radio-browser.info).
          Sigue sonando con la pantalla apagada (servicio en primer plano de tipo multimedia). -->
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Actualizaciones por internet (update/Updater.kt). Como Device Owner se instalan sin
+         preguntar; sin serlo, Android pide confirmación. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Gestión a distancia: pedir que Android no corte la conexión en reposo. -->
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
@@ -174,6 +177,11 @@
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>
+
+        <!-- Resultado de instalar una actualización (update/Updater.kt). -->
+        <receiver
+            android:name=".update.UpdateResultReceiver"
+            android:exported="false" />
 
         <!-- Avisos a pantalla completa: batería baja y pastillas. -->
         <activity

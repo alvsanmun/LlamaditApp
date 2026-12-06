@@ -403,4 +403,24 @@
     <string name="pills_missed_week">%1$d non prises ces 7 derniers jours</string>
     <string name="pills_status_skipped">A dit ne pas la prendre</string>
     <string name="pills_status_skipped_some">N\'a pas pris %1$d sur %2$d</string>
+
+    <!-- Actualizaciones por internet (update/Updater.kt) -->
+    <string name="cg_update">Mises à jour</string>
+    <string name="update_sub_available">Nouvelle version : %1$s</string>
+    <string name="update_sub_installing">Mise à jour…</string>
+    <string name="update_sub_error">Échec de la mise à jour</string>
+    <string name="update_sub_ok">À jour · %1$s</string>
+    <string name="update_installed">Version installée : %1$s</string>
+    <string name="update_not_configured">Cette version n\'a pas de mises à jour par internet.</string>
+    <string name="update_checking">Recherche d\'une nouvelle version…</string>
+    <string name="update_up_to_date">C\'est la dernière version.</string>
+    <string name="update_available">Une nouvelle version est disponible : %1$s</string>
+    <string name="update_downloading">Téléchargement de la %1$s… %2$d %%</string>
+    <string name="update_installing">Installation… LlamaditApp va se fermer et se rouvrir automatiquement.</string>
+    <string name="update_failed">Échec de la mise à jour : %1$s</string>
+    <string name="update_install">Mettre à jour</string>
+    <string name="update_check">Rechercher des mises à jour</string>
+    <string name="update_hint">Le téléphone vérifie une fois par jour s\'il y a une nouvelle version, mais ne l\'installe jamais tout seul : c\'est vous qui l\'installez ici ou depuis l\'appli ou le site de l\'aidant.</string>
+    <string name="update_hint_owner">Elle s\'installe sans rien demander et tout reste comme avant.</string>
+    <string name="update_hint_not_owner">Sans le mode kiosque (Device Owner), Android vous demandera de confirmer l\'installation.</string>
 </resources>

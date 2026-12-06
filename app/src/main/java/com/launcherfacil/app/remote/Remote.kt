@@ -38,6 +38,7 @@ import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
 import com.launcherfacil.app.config.CaregiverSettings
 import com.launcherfacil.app.ui.toBatteryState
+import com.launcherfacil.app.update.Updater
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -172,8 +173,11 @@ object Remote {
                 watchLocalChanges(app)
                 publish(app)
                 _status.value = Status.ONLINE
+                Updater.reportIfUpdated(app)
+                Updater.checkIfDue(app)
                 while (isActive) {
                     delay(HEARTBEAT_MS)
+                    Updater.checkIfDue(app)
                     publish(app)
                 }
             } catch (e: Exception) {
@@ -339,6 +343,16 @@ object Remote {
             // seguidos se cortaba a mitad y la web se quedaba con el estado viejo).
             withContext(NonCancellable) { publish(context.applicationContext) }
         }
+    }
+
+    /** Conectado con Firebase ahora mismo. */
+    fun isOnline() = _status.value == Status.ONLINE && deviceId != null
+
+    /** Publica el estado ya, sin esperar (por ejemplo, justo antes de que la app se cierre). */
+    suspend fun publishNow(context: Context) {
+        if (job?.isActive != true) return
+        publishJob?.cancel()
+        withTimeoutOrNull(10_000) { publish(context.applicationContext) }
     }
 
     private suspend fun publish(context: Context) {

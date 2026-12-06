@@ -109,6 +109,7 @@ internal enum class CgSection(val color: Color, @DrawableRes val icon: Int) {
     WHATSAPP(Color(0xFF43A047), R.drawable.ic_cg_chat),
     REMOTE(Color(0xFF6A1B9A), R.drawable.ic_cg_remote),
     CONNECTION(Color(0xFF455A64), R.drawable.ic_cg_wifi),
+    UPDATE(Color(0xFF0277BD), R.drawable.ic_cg_update),
     SECURITY(Color(0xFF37474F), R.drawable.ic_cg_lock),
 }
 
@@ -258,6 +259,7 @@ fun SettingsScreen(
                     )
                     CgSection.REMOTE -> RemotePage(back)
                     CgSection.CONNECTION -> ConnectionPage(isDeviceOwner, onOpenWifiSettings, back)
+                    CgSection.UPDATE -> UpdatePage(back)
                     CgSection.SECURITY -> SecurityPage(
                         isDeviceOwner, kioskPaused, onChangePin, onOpenContacts, onOpenAndroidSettings,
                         onPauseKiosk, onResumeKiosk, onDisableKiosk, back
@@ -382,6 +384,7 @@ private fun SettingsHome(
             stringResource(if (settings.wifiEnabled) R.string.cg_conn_wifi else R.string.cg_conn_mobile),
             false
         ),
+        updateSummary(context).let { (text, warn) -> Triple(CgSection.UPDATE, text, warn) },
         Triple(CgSection.SECURITY, stringResource(R.string.cg_security_sub), false),
     )
     val toReview = rows.count { it.third }
@@ -476,6 +479,7 @@ private fun CgSection.title(): Int = when (this) {
     CgSection.WHATSAPP -> R.string.cg_whatsapp
     CgSection.REMOTE -> R.string.cg_remote
     CgSection.CONNECTION -> R.string.cg_connection
+    CgSection.UPDATE -> R.string.cg_update
     CgSection.SECURITY -> R.string.cg_security
 }
 

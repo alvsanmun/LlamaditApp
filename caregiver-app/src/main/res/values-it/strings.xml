@@ -2,4 +2,17 @@
 <resources>
     <string name="choose_photo">Scegli una foto</string>
     <string name="share">Condividi</string>
+
+    <!-- Actualizaciones de esta app (AppUpdater.kt) -->
+    <string name="app_update_title">Nuova versione dell\'app del caregiver</string>
+    <string name="app_update_message">È disponibile la versione %1$s (hai la %2$s).</string>
+    <string name="app_update_now">Aggiorna</string>
+    <string name="app_update_later">Più tardi</string>
+    <string name="app_update_permission">Per aggiornare, Android deve consentire a questa app di installare app. Nella schermata successiva attiva «Consenti da questa fonte» e torna indietro.</string>
+    <string name="app_update_downloading">Download… %1$d %%</string>
+    <string name="app_update_failed">Aggiornamento non riuscito: %1$s</string>
+    <string name="app_update_bad_file">Il file scaricato non è corretto.</string>
+    <string name="app_update_latest">Hai l\'ultima versione.</string>
+    <string name="app_update_checking">Ricerca di aggiornamenti…</string>
+    <string name="app_update_not_configured">Questa versione non ha aggiornamenti via internet.</string>
 </resources>

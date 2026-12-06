@@ -403,4 +403,24 @@
     <string name="pills_missed_week">%1$d sense prendre els últims 7 dies</string>
     <string name="pills_status_skipped">Ha dit que no se la pren</string>
     <string name="pills_status_skipped_some">No s\'ha pres %1$d de %2$d</string>
+
+    <!-- Actualizaciones por internet (update/Updater.kt) -->
+    <string name="cg_update">Actualitzacions</string>
+    <string name="update_sub_available">Versió nova: %1$s</string>
+    <string name="update_sub_installing">S\'està actualitzant…</string>
+    <string name="update_sub_error">No s\'ha pogut actualitzar</string>
+    <string name="update_sub_ok">Al dia · %1$s</string>
+    <string name="update_installed">Versió instal·lada: %1$s</string>
+    <string name="update_not_configured">Aquesta versió no té actualitzacions per internet.</string>
+    <string name="update_checking">S\'està cercant una versió nova…</string>
+    <string name="update_up_to_date">És l\'última versió.</string>
+    <string name="update_available">Hi ha una versió nova: %1$s</string>
+    <string name="update_downloading">S\'està baixant la %1$s… %2$d %%</string>
+    <string name="update_installing">S\'està instal·lant… LlamaditApp es tancarà i es tornarà a obrir sola.</string>
+    <string name="update_failed">No s\'ha pogut actualitzar: %1$s</string>
+    <string name="update_install">Actualitza ara</string>
+    <string name="update_check">Cerca actualitzacions</string>
+    <string name="update_hint">El mòbil mira un cop al dia si hi ha una versió nova, però mai no la instal·la sol: la instal·les tu aquí o des de l\'app o el web del cuidador.</string>
+    <string name="update_hint_owner">S\'instal·la sense preguntar i tot queda com està.</string>
+    <string name="update_hint_not_owner">Sense el mode quiosc (Device Owner), Android et demanarà que confirmis la instal·lació.</string>
 </resources>

@@ -45,6 +45,7 @@ import com.launcherfacil.app.kiosk.Kiosk
 import com.launcherfacil.app.pills.PillStore
 import com.launcherfacil.app.radio.RadioStations
 import com.launcherfacil.app.ui.toBatteryState
+import com.launcherfacil.app.update.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -140,6 +141,7 @@ internal object RemoteState {
             "news" to settings.newsPapers,
             "whatsappInstalled" to context.isWhatsAppInstalled(),
             "notificationAccess" to NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName),
+            "update" to Updater.remoteState(context),
         )
         device.set(mapOf("state" to state), SetOptions.merge()).await()
         uploadPhotos(context, device, favorites.map { it.id }.filter { it !in noPhoto })

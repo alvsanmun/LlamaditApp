@@ -403,4 +403,24 @@
     <string name="pills_missed_week">%1$d non prese negli ultimi 7 giorni</string>
     <string name="pills_status_skipped">Ha detto che non la prende</string>
     <string name="pills_status_skipped_some">Non ha preso %1$d su %2$d</string>
+
+    <!-- Actualizaciones por internet (update/Updater.kt) -->
+    <string name="cg_update">Aggiornamenti</string>
+    <string name="update_sub_available">Nuova versione: %1$s</string>
+    <string name="update_sub_installing">Aggiornamento…</string>
+    <string name="update_sub_error">Aggiornamento non riuscito</string>
+    <string name="update_sub_ok">Aggiornato · %1$s</string>
+    <string name="update_installed">Versione installata: %1$s</string>
+    <string name="update_not_configured">Questa versione non ha aggiornamenti via internet.</string>
+    <string name="update_checking">Ricerca di una nuova versione…</string>
+    <string name="update_up_to_date">È l\'ultima versione.</string>
+    <string name="update_available">C\'è una nuova versione: %1$s</string>
+    <string name="update_downloading">Download della %1$s… %2$d %%</string>
+    <string name="update_installing">Installazione… LlamaditApp si chiuderà e si riaprirà da sola.</string>
+    <string name="update_failed">Aggiornamento non riuscito: %1$s</string>
+    <string name="update_install">Aggiorna ora</string>
+    <string name="update_check">Cerca aggiornamenti</string>
+    <string name="update_hint">Il telefono controlla una volta al giorno se c\'è una nuova versione, ma non la installa mai da solo: la installi tu qui o dall\'app o dal sito del caregiver.</string>
+    <string name="update_hint_owner">Si installa senza chiedere e tutto resta com\'è.</string>
+    <string name="update_hint_not_owner">Senza la modalità kiosk (Device Owner), Android ti chiederà di confermare l\'installazione.</string>
 </resources>

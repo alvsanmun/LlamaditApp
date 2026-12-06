@@ -403,4 +403,24 @@
     <string name="pills_missed_week">%1$d sen tomar nos últimos 7 días</string>
     <string name="pills_status_skipped">Dixo que non a toma</string>
     <string name="pills_status_skipped_some">Non tomou %1$d de %2$d</string>
+
+    <!-- Actualizaciones por internet (update/Updater.kt) -->
+    <string name="cg_update">Actualizacións</string>
+    <string name="update_sub_available">Versión nova: %1$s</string>
+    <string name="update_sub_installing">Actualizando…</string>
+    <string name="update_sub_error">Non se puido actualizar</string>
+    <string name="update_sub_ok">Ao día · %1$s</string>
+    <string name="update_installed">Versión instalada: %1$s</string>
+    <string name="update_not_configured">Esta versión non ten actualizacións por internet.</string>
+    <string name="update_checking">Buscando unha versión nova…</string>
+    <string name="update_up_to_date">É a última versión.</string>
+    <string name="update_available">Hai unha versión nova: %1$s</string>
+    <string name="update_downloading">Descargando a %1$s… %2$d %%</string>
+    <string name="update_installing">Instalando… LlamaditApp pecharase e volverá abrirse soa.</string>
+    <string name="update_failed">Non se puido actualizar: %1$s</string>
+    <string name="update_install">Actualizar agora</string>
+    <string name="update_check">Buscar actualizacións</string>
+    <string name="update_hint">O móbil mira unha vez ao día se hai unha versión nova, pero nunca a instala só: instálala ti aquí ou desde a app ou a web do coidador.</string>
+    <string name="update_hint_owner">Instálase sen preguntar e todo queda como está.</string>
+    <string name="update_hint_not_owner">Sen o modo quiosco (Device Owner), Android pedirache que confirmes a instalación.</string>
 </resources>

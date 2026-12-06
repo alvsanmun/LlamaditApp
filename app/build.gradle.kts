@@ -16,6 +16,13 @@ android {
         targetSdk = 35
         versionCode = 14
         versionName = "1.9.2"
+        // Servidor de actualizaciones por internet (update/Updater.kt): la carpeta donde
+        // están version.json y los APK. Se pone en gradle.properties (o con -P al compilar);
+        // vacío = sin actualizaciones por internet.
+        buildConfigField("String", "UPDATE_URL", "\"${providers.gradleProperty("llamaditapp.updateUrl").getOrElse("")}\"")
+        // Solo para probar actualizaciones: compilar con otro número de versión (-Pllamaditapp.versionCode=…).
+        providers.gradleProperty("llamaditapp.versionCode").orNull?.let { versionCode = it.toInt() }
+        providers.gradleProperty("llamaditapp.versionName").orNull?.let { versionName = it }
     }
 
     // Firma de la versión final: datos en keystore.properties (fuera de git).
@@ -55,6 +62,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

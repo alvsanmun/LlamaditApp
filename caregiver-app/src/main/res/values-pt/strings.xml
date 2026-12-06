@@ -2,4 +2,17 @@
 <resources>
     <string name="choose_photo">Escolher uma fotografia</string>
     <string name="share">Partilhar</string>
+
+    <!-- Actualizaciones de esta app (AppUpdater.kt) -->
+    <string name="app_update_title">Versão nova da app do cuidador</string>
+    <string name="app_update_message">Já está disponível a versão %1$s (tem a %2$s).</string>
+    <string name="app_update_now">Atualizar</string>
+    <string name="app_update_later">Mais tarde</string>
+    <string name="app_update_permission">Para atualizar, o Android precisa que permita a esta app instalar aplicações. No ecrã seguinte, ative «Permitir desta fonte» e volte.</string>
+    <string name="app_update_downloading">A transferir… %1$d %%</string>
+    <string name="app_update_failed">Não foi possível atualizar: %1$s</string>
+    <string name="app_update_bad_file">O ficheiro transferido não está correto.</string>
+    <string name="app_update_latest">Tem a versão mais recente.</string>
+    <string name="app_update_checking">A procurar atualizações…</string>
+    <string name="app_update_not_configured">Esta versão não tem atualizações pela internet.</string>
 </resources>

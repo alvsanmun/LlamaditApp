@@ -432,4 +432,24 @@
     <string name="pills_missed_week">%1$d not taken in the last 7 days</string>
     <string name="pills_status_skipped">Said they did not take it</string>
     <string name="pills_status_skipped_some">Did not take %1$d of %2$d</string>
+
+    <!-- Actualizaciones por internet (update/Updater.kt) -->
+    <string name="cg_update">Updates</string>
+    <string name="update_sub_available">New version: %1$s</string>
+    <string name="update_sub_installing">Updating…</string>
+    <string name="update_sub_error">Could not update</string>
+    <string name="update_sub_ok">Up to date · %1$s</string>
+    <string name="update_installed">Installed version: %1$s</string>
+    <string name="update_not_configured">This version does not have internet updates.</string>
+    <string name="update_checking">Checking for a new version…</string>
+    <string name="update_up_to_date">This is the latest version.</string>
+    <string name="update_available">There is a new version: %1$s</string>
+    <string name="update_downloading">Downloading %1$s… %2$d %%</string>
+    <string name="update_installing">Installing… LlamaditApp will close and open again automatically.</string>
+    <string name="update_failed">Could not update: %1$s</string>
+    <string name="update_install">Update now</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_hint">The phone checks for a new version once a day, but never installs it by itself: you install it here or from the caregiver app or website.</string>
+    <string name="update_hint_owner">It installs without asking and keeps everything as it is.</string>
+    <string name="update_hint_not_owner">Without kiosk mode (Device Owner), Android will ask you to confirm the installation.</string>
 </resources>
