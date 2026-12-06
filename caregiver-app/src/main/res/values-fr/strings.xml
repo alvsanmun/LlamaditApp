@@ -2,4 +2,18 @@
 <resources>
     <string name="choose_photo">Choisir une photo</string>
     <string name="share">Partager</string>
+
+    <!-- Actualizaciones de esta app (AppUpdater.kt) -->
+    <string name="app_update_title">Nouvelle version de l\'appli de l\'aidant</string>
+    <string name="app_update_message">La version %1$s est disponible (vous avez la %2$s).</string>
+    <string name="app_update_now">Mettre à jour</string>
+    <string name="app_update_later">Plus tard</string>
+    <string name="app_update_permission">Pour mettre à jour, Android doit autoriser cette appli à installer des applis. Sur l\'écran suivant, activez « Autoriser cette source » puis revenez.</string>
+    <string name="app_update_downloading">Téléchargement… %1$d %%</string>
+    <string name="app_update_failed">Échec de la mise à jour : %1$s</string>
+    <string name="app_update_bad_file">Le fichier téléchargé n\'est pas correct.</string>
+    <string name="app_update_latest">Vous avez la dernière version.</string>
+    <string name="app_update_checking">Recherche de mises à jour…</string>
+    <string name="app_update_busy">La nouvelle version est déjà en cours de téléchargement…</string>
+    <string name="app_update_not_configured">Cette version n\'a pas de mises à jour par internet.</string>
 </resources>

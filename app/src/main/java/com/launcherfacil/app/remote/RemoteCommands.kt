@@ -54,6 +54,7 @@ import com.launcherfacil.app.locate.LocateService
 import com.launcherfacil.app.radio.RadioStations
 import com.launcherfacil.app.radio.SLEEP_OPTIONS
 import com.launcherfacil.app.ui.toBatteryState
+import com.launcherfacil.app.update.Updater
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.sync.Mutex
@@ -148,6 +149,17 @@ internal object RemoteCommands {
             "ring" -> FindPhone.ring(context)
             "stopRing" -> FindPhone.stop(context)
             "resumeKiosk" -> Kiosk.resumeRemotely(context)
+            // Actualizaciones: buscar, e instalar la versión nueva (sigue en segundo plano;
+            // el progreso va en el estado del móvil, "update").
+            "checkUpdate" -> return when (val s = Updater.check(context)) {
+                is Updater.State.Available -> mapOf("available" to s.release.versionName)
+                is Updater.State.Failed -> error(s.message)
+                else -> mapOf("available" to null)
+            }
+            "installUpdate" -> {
+                check(Updater.startInstall(context)) { "No hay ninguna versión nueva" }
+                return mapOf("started" to true)
+            }
 
             // --- Personas ---
             "addPerson" -> {

@@ -43,7 +43,8 @@ const EVENTS = {
   pillsSkipped: e => e.total > 1 && e.skipped < e.total
     ? `No se ha tomado ${e.skipped} de ${e.total} pastillas de las ${e.time}`
     : `Ha dicho que no se toma las pastillas de las ${e.time}`,
-  linked: e => `Se ha vinculado ${e.name || 'un móvil'}`
+  linked: e => `Se ha vinculado ${e.name || 'un móvil'}`,
+  updated: e => `Se ha actualizado a la versión ${e.to}`
 };
 
 // Periódicos que puede ver (los mismos que app/.../news/News.kt).
@@ -85,7 +86,8 @@ const ICON = {
   plus: '<path d="M12 5v14M5 12h14"/>',
   battery: '<rect x="7" y="4" width="10" height="17" rx="2"/><path d="M10 2h4"/><path d="M12 9v4"/><path d="M12 16.5h.01"/>',
   pill: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 8.5l5 7"/>',
-  news: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>'
+  news: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
+  download: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v8"/><path d="M8.5 12.5l3.5 3.5 3.5-3.5"/>'
 };
 const svg = (name, extra = '') =>
   `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${ICON[name]}</svg>`;
@@ -389,7 +391,8 @@ function render(force = false) {
     home: viewHome, link: viewLink, share: viewShare, device: viewDevice, people: viewPeople, person: viewPerson,
     personForm: viewPersonForm, sos: viewSos, screen: viewScreen, locate: viewLocate, house: viewHouse,
     exercises: viewExercises, radio: viewRadio, connection: viewConnection, settings: viewSettings, where: viewWhere,
-    battery: viewBattery, pills: viewPills, pillForm: viewPillForm, pillHistory: viewPillHistory, news: viewNews
+    battery: viewBattery, pills: viewPills, pillForm: viewPillForm, pillHistory: viewPillHistory, news: viewNews,
+    update: viewUpdate
   };
   if (S.deviceId && !S.device && v.name !== 'link') {
     app.innerHTML = '<p class="loading">Conectando con el móvil…</p>';
@@ -574,6 +577,7 @@ function viewDevice() {
     })(),
     ['news', 'news', '#4E5B65', 'Periódicos', visible('NEWS') ? `${(s.news || []).length} periódicos` : 'Desactivados', false],
     ['connection', 'wifi', '#455A64', 'Conexión', s.wifi ? 'Wi-Fi y datos móviles' : 'Solo datos móviles', false],
+    ['update', 'download', '#0277BD', 'Actualizaciones', ...updateSummary(s)],
     ['settings', 'link', '#6A1B9A', 'Vinculación', `${(S.device.caregivers || []).length} cuidadores`, false]
   ];
   const events = S.events.map(e => {
@@ -592,6 +596,11 @@ function viewDevice() {
       <p class="warn">Con el modo quiosco en pausa, el móvil no tiene el botón SOS a la vista.</p>
       <button class="btn green" id="kioskon">Activar el modo quiosco</button>
     </div>` : ''}
+    ${s.update?.status === 'available' ? `<div class="card">
+      <p class="warn">Hay una versión nueva de LlamaditApp: ${esc(s.update.available?.versionName)}</p>
+      <button class="btn green" id="updnow">Actualizar el móvil</button>
+      <button class="btn" data-go="update">Ver las novedades</button>
+    </div>` : ''}
     <div class="big-actions">
       <button class="big locate" id="where">${svg('pin')}¿Dónde está?</button>
       ${ringing
@@ -608,6 +617,7 @@ function viewDevice() {
   bind();
   if (S.devices.length > 1) app.querySelector('.top [data-go]').onclick = () => { closeDevice(); go({ name: 'home' }); };
   $('#where').onclick = () => go({ name: 'where' });
+  $('#updnow')?.addEventListener('click', installUpdate);
   if (paused) $('#kioskon').onclick = () => {
     if (!confirm('¿Activar el modo quiosco ahora? Si alguien está usando el móvil, se le cerrará lo que tenga abierto.')) return;
     send('resumeKiosk').then(() => toast('Modo quiosco activado ✓')).catch(() => {});
@@ -1091,6 +1101,74 @@ function viewNews() {
     if (e.target.checked) chosen.add(id); else chosen.delete(id);
     send('setNewspapers', { ids: Object.keys(PAPERS).filter(x => chosen.has(x)) }).catch(() => {});
   });
+}
+
+/** Texto corto del estado de las actualizaciones del móvil (fila de la portada). */
+function updateSummary(s) {
+  const u = s.update || {};
+  if (!u.configured) return [s.appVersion ? `LlamaditApp ${s.appVersion}` : 'Sin actualizaciones por internet', false];
+  switch (u.status) {
+    case 'available': return [`Versión nueva: ${u.available?.versionName || ''}`, true];
+    case 'downloading': return [`Descargando… ${u.progress ?? 0} %`, false];
+    case 'installing': return ['Instalando…', false];
+    case 'error': return ['No se ha podido actualizar', true];
+    default: return [`Al día · ${s.appVersion || ''}`, false];
+  }
+}
+
+/** Pide al móvil que instale la versión nueva (se queda en pantalla viendo el progreso). */
+function installUpdate() {
+  const v = st().update?.available?.versionName || 'nueva';
+  if (!confirm(`¿Actualizar el móvil a la versión ${v}? LlamaditApp se cerrará un momento y volverá a abrirse sola. Si está en una llamada, esperará a que cuelgue.`)) return;
+  send('installUpdate', {}, { timeout: 40000 }).then(() => toast('Descargando la actualización…')).catch(() => {});
+}
+
+/**
+ * Actualizaciones del móvil: versión instalada, si hay una nueva y el botón para
+ * instalarla. En la app del cuidador, también las de la propia app (las instala Android
+ * después de que el cuidador lo confirme).
+ */
+function viewUpdate() {
+  const s = st();
+  const u = s.update || {};
+  const a = u.available;
+  const checked = u.checkedAt ? new Date(u.checkedAt) : null;
+  let body;
+  if (!u.configured) {
+    body = '<p class="hint">Esta versión de LlamaditApp no tiene actualizaciones por internet. Actualízala una vez con el instalador del ordenador.</p>';
+  } else {
+    const status = {
+      checking: '<p class="hint">Buscando una versión nueva…</p>',
+      downloading: `<p class="hint">Descargando la ${esc(a?.versionName)}… ${u.progress ?? 0} %</p><div class="progress"><i style="width:${u.progress ?? 0}%"></i></div>`,
+      installing: '<p class="hint">Instalando… LlamaditApp se cerrará y volverá a abrirse sola en unos segundos.</p>',
+      error: `<p class="warn">No se ha podido actualizar: ${esc(u.error)}</p>`,
+      available: `<p class="warn">Hay una versión nueva: ${esc(a?.versionName)}</p>${a?.notes ? `<p class="hint">${esc(a.notes)}</p>` : ''}`
+    }[u.status] || '<p class="hint">Tiene la última versión.</p>';
+    const busy = ['checking', 'downloading', 'installing'].includes(u.status);
+    body = `${status}
+      ${a && (u.status === 'available' || u.status === 'error') ? '<button class="btn green" id="install">Actualizar el móvil</button>' : ''}
+      ${busy ? '' : '<button class="btn" id="check">Buscar actualizaciones</button>'}
+      <p class="hint">${checked ? `Última comprobación: ${esc(when(checked))}. ` : ''}El móvil mira una vez al día si hay una versión nueva, pero nunca se actualiza solo: lo decides tú.</p>`;
+  }
+  const native = window.LlamaditApp?.appVersion ? window.LlamaditApp.appVersion() : '';
+  app.innerHTML = `${top('Actualizaciones', 'device')}
+    <div class="label">Móvil de ${esc(s.name || 'la persona')}</div>
+    <div class="card">
+      <p><b>LlamaditApp ${esc(s.appVersion || '')}</b></p>
+      ${body}
+    </div>
+    ${native ? `<div class="label">Esta app del cuidador</div>
+    <div class="card">
+      <p><b>App del cuidador ${esc(native)}</b></p>
+      <button class="btn" id="appcheck">Buscar actualizaciones de esta app</button>
+      <p class="hint">Android te pedirá que confirmes la instalación.</p>
+    </div>` : ''}`;
+  bind();
+  $('#install')?.addEventListener('click', installUpdate);
+  $('#check')?.addEventListener('click', () => send('checkUpdate', {}, { quiet: true, timeout: 40000 })
+    .then(r => toast(r.available ? `Hay una versión nueva: ${r.available}` : 'Tiene la última versión'))
+    .catch(() => {}));
+  $('#appcheck')?.addEventListener('click', () => window.LlamaditApp.checkAppUpdate());
 }
 
 function viewConnection() {

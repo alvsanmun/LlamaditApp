@@ -3,4 +3,18 @@
     <string name="app_name" translatable="false">LlamaditApp Cuidador</string>
     <string name="choose_photo">Choose a photo</string>
     <string name="share">Share</string>
+
+    <!-- Actualizaciones de esta app (AppUpdater.kt) -->
+    <string name="app_update_title">New version of the caregiver app</string>
+    <string name="app_update_message">Version %1$s is available (you have %2$s).</string>
+    <string name="app_update_now">Update</string>
+    <string name="app_update_later">Later</string>
+    <string name="app_update_permission">To update, Android needs you to allow this app to install apps. On the next screen, turn on “Allow from this source” and come back.</string>
+    <string name="app_update_downloading">Downloading… %1$d %%</string>
+    <string name="app_update_failed">Could not update: %1$s</string>
+    <string name="app_update_bad_file">The downloaded file is not correct.</string>
+    <string name="app_update_latest">You have the latest version.</string>
+    <string name="app_update_checking">Checking for updates…</string>
+    <string name="app_update_busy">The new version is already downloading…</string>
+    <string name="app_update_not_configured">This version does not have internet updates.</string>
 </resources>

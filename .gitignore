@@ -25,3 +25,6 @@ whatsapp-stub/
 
 # Configuración de Firebase de la app (se genera desde la consola; sin ella no hay gestión a distancia)
 app/google-services.json
+
+# Salida del script de actualizaciones (APK y version.json para el servidor)
+/actualizaciones/salida/

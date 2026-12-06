@@ -2,4 +2,18 @@
 <resources>
     <string name="choose_photo">Foto auswählen</string>
     <string name="share">Teilen</string>
+
+    <!-- Actualizaciones de esta app (AppUpdater.kt) -->
+    <string name="app_update_title">Neue Version der Betreuer-App</string>
+    <string name="app_update_message">Version %1$s ist verfügbar (Sie haben %2$s).</string>
+    <string name="app_update_now">Aktualisieren</string>
+    <string name="app_update_later">Später</string>
+    <string name="app_update_permission">Zum Aktualisieren muss diese App Apps installieren dürfen. Aktivieren Sie auf dem nächsten Bildschirm „Dieser Quelle vertrauen“ und kehren Sie zurück.</string>
+    <string name="app_update_downloading">Wird heruntergeladen… %1$d %%</string>
+    <string name="app_update_failed">Aktualisierung fehlgeschlagen: %1$s</string>
+    <string name="app_update_bad_file">Die heruntergeladene Datei ist fehlerhaft.</string>
+    <string name="app_update_latest">Sie haben die neueste Version.</string>
+    <string name="app_update_checking">Suche nach Updates…</string>
+    <string name="app_update_busy">Die neue Version wird bereits heruntergeladen…</string>
+    <string name="app_update_not_configured">Diese Version hat keine Updates über das Internet.</string>
 </resources>

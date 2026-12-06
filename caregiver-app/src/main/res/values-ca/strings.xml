@@ -2,4 +2,18 @@
 <resources>
     <string name="choose_photo">Triar una foto</string>
     <string name="share">Compartir</string>
+
+    <!-- Actualizaciones de esta app (AppUpdater.kt) -->
+    <string name="app_update_title">Versió nova de l\'app del cuidador</string>
+    <string name="app_update_message">Ja està disponible la versió %1$s (tens la %2$s).</string>
+    <string name="app_update_now">Actualitza</string>
+    <string name="app_update_later">Més tard</string>
+    <string name="app_update_permission">Per actualitzar, Android necessita que permetis a aquesta app instal·lar aplicacions. A la pantalla següent, activa «Permet d\'aquesta font» i torna.</string>
+    <string name="app_update_downloading">S\'està baixant… %1$d %%</string>
+    <string name="app_update_failed">No s\'ha pogut actualitzar: %1$s</string>
+    <string name="app_update_bad_file">El fitxer baixat no és correcte.</string>
+    <string name="app_update_latest">Tens l\'última versió.</string>
+    <string name="app_update_checking">S\'estan cercant actualitzacions…</string>
+    <string name="app_update_busy">Ja s\'està baixant la versió nova…</string>
+    <string name="app_update_not_configured">Aquesta versió no té actualitzacions per internet.</string>
 </resources>

@@ -403,4 +403,24 @@
     <string name="pills_missed_week">%1$d hartu gabe azken 7 egunetan</string>
     <string name="pills_status_skipped">Ez duela hartzen esan du</string>
     <string name="pills_status_skipped_some">Ez du hartu %1$d / %2$d</string>
+
+    <!-- Actualizaciones por internet (update/Updater.kt) -->
+    <string name="cg_update">Eguneratzeak</string>
+    <string name="update_sub_available">Bertsio berria: %1$s</string>
+    <string name="update_sub_installing">Eguneratzen…</string>
+    <string name="update_sub_error">Ezin izan da eguneratu</string>
+    <string name="update_sub_ok">Egunean · %1$s</string>
+    <string name="update_installed">Instalatutako bertsioa: %1$s</string>
+    <string name="update_not_configured">Bertsio honek ez du interneteko eguneratzerik.</string>
+    <string name="update_checking">Bertsio berri bat bilatzen…</string>
+    <string name="update_up_to_date">Azken bertsioa da.</string>
+    <string name="update_available">Bertsio berri bat dago: %1$s</string>
+    <string name="update_downloading">%1$s deskargatzen… %% %2$d</string>
+    <string name="update_installing">Instalatzen… LlamaditApp itxi eta berez irekiko da berriro.</string>
+    <string name="update_failed">Ezin izan da eguneratu: %1$s</string>
+    <string name="update_install">Eguneratu orain</string>
+    <string name="update_check">Bilatu eguneratzeak</string>
+    <string name="update_hint">Mugikorrak egunean behin begiratzen du bertsio berririk dagoen, baina ez du inoiz berez instalatzen: zuk instalatzen duzu hemen edo zaintzailearen aplikaziotik edo webgunetik.</string>
+    <string name="update_hint_owner">Galdetu gabe instalatzen da, eta dena dagoen bezala geratzen da.</string>
+    <string name="update_hint_not_owner">Kiosko modurik gabe (Device Owner), Androidek instalazioa berresteko eskatuko dizu.</string>
 </resources>

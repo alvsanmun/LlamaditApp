@@ -403,4 +403,24 @@
     <string name="pills_missed_week">%1$d in den letzten 7 Tagen nicht genommen</string>
     <string name="pills_status_skipped">Hat gesagt, dass sie nicht genommen wird</string>
     <string name="pills_status_skipped_some">%1$d von %2$d nicht genommen</string>
+
+    <!-- Actualizaciones por internet (update/Updater.kt) -->
+    <string name="cg_update">Updates</string>
+    <string name="update_sub_available">Neue Version: %1$s</string>
+    <string name="update_sub_installing">Wird aktualisiert…</string>
+    <string name="update_sub_error">Aktualisierung fehlgeschlagen</string>
+    <string name="update_sub_ok">Aktuell · %1$s</string>
+    <string name="update_installed">Installierte Version: %1$s</string>
+    <string name="update_not_configured">Diese Version hat keine Updates über das Internet.</string>
+    <string name="update_checking">Suche nach einer neuen Version…</string>
+    <string name="update_up_to_date">Das ist die neueste Version.</string>
+    <string name="update_available">Es gibt eine neue Version: %1$s</string>
+    <string name="update_downloading">%1$s wird heruntergeladen… %2$d %%</string>
+    <string name="update_installing">Wird installiert… LlamaditApp schließt sich und öffnet sich automatisch wieder.</string>
+    <string name="update_failed">Aktualisierung fehlgeschlagen: %1$s</string>
+    <string name="update_install">Jetzt aktualisieren</string>
+    <string name="update_check">Nach Updates suchen</string>
+    <string name="update_hint">Das Handy prüft einmal täglich, ob es eine neue Version gibt, installiert sie aber nie selbst: Sie installieren sie hier oder über die App oder Website für Betreuer.</string>
+    <string name="update_hint_owner">Sie wird ohne Rückfrage installiert, und alles bleibt, wie es ist.</string>
+    <string name="update_hint_not_owner">Ohne Kioskmodus (Device Owner) fragt Android, ob Sie die Installation bestätigen.</string>
 </resources>

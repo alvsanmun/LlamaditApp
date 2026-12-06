@@ -58,6 +58,9 @@ main {
 .hint { color: var(--muted); font-size: 15px; margin: 0; }
 .warn { color: var(--warn); font-weight: 700; font-size: 15px; margin: 0; }
 .ok { color: var(--green); font-weight: 800; }
+/* Barra de progreso de una descarga (actualizaciones). */
+.progress { height: 10px; border-radius: 5px; background: var(--border); overflow: hidden; }
+.progress i { display: block; height: 100%; background: var(--accent); transition: width .4s; }
 
 /* Tarjeta azul oscuro del estado del móvil. */
 .status {

@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Actualizarse a sí misma desde el servidor de LlamaditApp (Android pide confirmación). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
 
     <!-- Para hacer fotos con la cámara al elegir la foto de una persona. -->
     <queries>
@@ -27,6 +29,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Resultado de la instalación de una versión nueva (AppUpdater). -->
+        <receiver
+            android:name=".AppUpdateResultReceiver"
+            android:exported="false" />
 
         <!-- Para que la cámara guarde la foto (se le pasa con content://). -->
         <provider

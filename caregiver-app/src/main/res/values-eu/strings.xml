@@ -2,4 +2,18 @@
 <resources>
     <string name="choose_photo">Aukeratu argazki bat</string>
     <string name="share">Partekatu</string>
+
+    <!-- Actualizaciones de esta app (AppUpdater.kt) -->
+    <string name="app_update_title">Zaintzailearen aplikazioaren bertsio berria</string>
+    <string name="app_update_message">%1$s bertsioa erabilgarri dago (%2$s duzu).</string>
+    <string name="app_update_now">Eguneratu</string>
+    <string name="app_update_later">Geroago</string>
+    <string name="app_update_permission">Eguneratzeko, Androidek aplikazio honi aplikazioak instalatzen uztea behar du. Hurrengo pantailan, aktibatu «Baimendu iturburu honetatik» eta itzuli.</string>
+    <string name="app_update_downloading">Deskargatzen… %% %1$d</string>
+    <string name="app_update_failed">Ezin izan da eguneratu: %1$s</string>
+    <string name="app_update_bad_file">Deskargatutako fitxategia ez da zuzena.</string>
+    <string name="app_update_latest">Azken bertsioa duzu.</string>
+    <string name="app_update_checking">Eguneratzeak bilatzen…</string>
+    <string name="app_update_busy">Bertsio berria deskargatzen ari da jada…</string>
+    <string name="app_update_not_configured">Bertsio honek ez du interneteko eguneratzerik.</string>
 </resources>

@@ -16,9 +16,14 @@ android {
         applicationId = "com.launcherfacil.cuidador"
         minSdk = 26
         targetSdk = 35
-        versionCode = 4
-        versionName = "1.0.3"
+        versionCode = providers.gradleProperty("llamaditapp.caregiverVersionCode").orNull?.toInt() ?: 4
+        versionName = providers.gradleProperty("llamaditapp.caregiverVersionName").orNull ?: "1.0.3"
+        // Servidor de actualizaciones (el mismo que el launcher): -Pllamaditapp.updateUrl=https://…/
+        // o en gradle.properties. Vacío = sin actualizaciones por internet.
+        buildConfigField("String", "UPDATE_URL", "\"${providers.gradleProperty("llamaditapp.updateUrl").getOrElse("")}\"")
     }
+
+    buildFeatures { buildConfig = true }
 
     // Misma clave que el launcher (keystore.properties, fuera de git).
     val keystoreFile = rootProject.file("keystore.properties")

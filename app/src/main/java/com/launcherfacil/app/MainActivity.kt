@@ -109,6 +109,7 @@ import com.launcherfacil.app.ui.SettingsScreen
 import com.launcherfacil.app.ui.WhatsAppScreen
 import com.launcherfacil.app.volume.VolumeController
 import com.launcherfacil.app.volume.WithVolumeOverlay
+import com.launcherfacil.app.update.Updater
 import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
@@ -129,6 +130,8 @@ class MainActivity : ComponentActivity() {
         Kiosk.configure(this)
         // Gestión a distancia (si el cuidador la ha activado).
         Remote.start(this)
+        // Actualizaciones: mira una vez al día si hay una versión nueva (no la instala).
+        Updater.checkIfDue(this)
         if (CaregiverSettings(this).kioskPaused) PausedNotice.show(this)
         // Avisos: batería baja y pastillas.
         BatteryWatcher.start(this)

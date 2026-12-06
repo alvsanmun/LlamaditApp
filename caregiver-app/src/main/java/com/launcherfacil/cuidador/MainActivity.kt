@@ -52,7 +52,8 @@ import java.io.File
  * assets con una dirección https propia (WebViewAssetLoader), así funciona como en un
  * navegador (módulos de JavaScript, IndexedDB…) y se conecta directamente al proyecto de
  * Firebase de la familia. Lo nativo es poco: elegir o hacer fotos, compartir el enlace de
- * invitación, abrir los enlaces externos en el navegador y el botón Atrás.
+ * invitación, abrir los enlaces externos en el navegador, el botón Atrás y las
+ * actualizaciones de la propia app (AppUpdater).
  */
 class MainActivity : ComponentActivity() {
     private lateinit var web: WebView
@@ -173,6 +174,18 @@ class MainActivity : ComponentActivity() {
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/cuidador/index.html")
+
+        AppUpdater.checkOnStart(this)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AppUpdater.onResume(this)
+    }
+
+    override fun onPause() {
+        super.onPause()
+        AppUpdater.onPause()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
@@ -219,5 +232,13 @@ class MainActivity : ComponentActivity() {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
             startActivity(Intent.createChooser(send, getString(R.string.share)))
         }
+
+        /** Versión de esta app, para la pantalla Actualizaciones de la web. */
+        @JavascriptInterface
+        fun appVersion(): String = AppUpdater.installedVersionName(this@MainActivity)
+
+        /** "Buscar actualizaciones de esta app". */
+        @JavascriptInterface
+        fun checkAppUpdate() = runOnUiThread { AppUpdater.checkNow(this@MainActivity) }
     }
 }
