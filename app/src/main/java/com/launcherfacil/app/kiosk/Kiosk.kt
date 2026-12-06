@@ -153,7 +153,7 @@ object Kiosk {
         if (!isDeviceOwner(context)) return
         // Instalado con el código QR y aún en el asistente de bienvenida: se aplica al acabar.
         if (!SetupWatcher.isSetupComplete(context)) {
-            SetupWatcher.schedule(context)
+            SetupWatcher.waitForSetup(context)
             return
         }
         val dpm = context.dpm()
