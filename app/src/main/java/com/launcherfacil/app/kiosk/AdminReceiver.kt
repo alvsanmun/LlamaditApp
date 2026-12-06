@@ -45,6 +45,12 @@ class AdminReceiver : DeviceAdminReceiver() {
      * así que se espera (unos segundos como mucho) a que lo sea.
      */
     override fun onEnabled(context: Context, intent: Intent) {
+        // Instalación por código QR: el asistente de bienvenida aún no ha terminado.
+        // SetupWatcher aplicará el quiosco al acabar.
+        if (!SetupWatcher.isSetupComplete(context)) {
+            SetupWatcher.schedule(context)
+            return
+        }
         val pending = goAsync()
         val handler = Handler(Looper.getMainLooper())
         var waited = 0L
