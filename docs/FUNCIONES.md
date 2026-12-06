@@ -315,7 +315,7 @@ Algunos (El País, El Mundo, ABC, El Confidencial, Cinco Días…) tienen parte 
 - **Solo datos móviles** (salvo que el cuidador active el Wi-Fi en el panel): el Wi-Fi está apagado y bloqueado, y el modo avión no se puede activar (dejaría el teléfono sin llamadas ni SOS).
 - **Bluetooth apagado** y bloqueado (no se usa y gasta batería).
 - **Pantalla siempre en vertical**, también en las videollamadas.
-- **Apps innecesarias ocultas** (navegador, mapas, tiendas, juegos…): no se ven ni gastan batería.
+- **Apps innecesarias ocultas** (navegador, mapas, tiendas, juegos…; desde la 1.10 también las de Xiaomi/Redmi): no se ven ni gastan batería.
 - **Actualizaciones del sistema** de madrugada (de 2:00 a 4:00), automáticas.
 
 ---
@@ -406,6 +406,7 @@ Opcional, para el cuidador. Desde su **móvil Android**, con la **app del cuidad
 | **WhatsApp** | **Instalar WhatsApp** (si falta: abre Play Store en su ficha), quién **tiene WhatsApp** para la videollamada, el "acceso a notificaciones" para ver las **videollamadas entrantes** con la pantalla propia y el permiso de la pestaña de **WhatsApp completo**. |
 | **Conexión** | Wi-Fi apagado y bloqueado por defecto (solo la SIM). Al encenderlo aparece **"Elegir una red Wi-Fi"**, que abre los Ajustes de Android para conectarse. Al apagarlo se vuelve a bloquear; las redes guardadas se recuerdan. |
 | **Gestión a distancia** | Conectar el móvil al proyecto de Firebase de la familia con una **foto al código QR** que enseña la app o la web del cuidador, el **nombre** con el que sale la persona, los **cuidadores vinculados** (con **Quitar**), **vincular otro cuidador** y **Desconectar del proyecto**. Avisa si Android puede cortar la conexión en reposo. Ver [la sección 15](#19-gestión-a-distancia). |
+| **Actualizaciones** (1.10) | La versión instalada y si hay una nueva (el móvil lo mira una vez al día). **"Buscar actualizaciones"** y **"Actualizar ahora"**: se descarga por internet y, con el modo quiosco, se instala sin preguntar y todo queda como estaba. Nunca se actualiza sola: también se puede lanzar desde la app o la web del cuidador (**"Actualizar el móvil"**). Si hay una llamada, espera a que termine. |
 | **PIN y modo quiosco** | Cambiar el PIN; **pausar** el modo quiosco (el móvil queda como uno normal, ver abajo) y **activarlo** de nuevo, sin ordenador; abrir **Contactos** o los **Ajustes de Android**; **quitar el Device Owner** (solo para desinstalar LlamaditApp o entregar el móvil: volver a activar el quiosco exige un ordenador) y **Acerca de** (versión, copyright, licencia GNU AGPL v3 y código fuente). |
 
 Los botones de la pantalla principal (Volver a casa, Ejercicios, Radio, WhatsApp completo…) se activan en **Pantalla principal**. Mientras el cuidador configura algo fuera de la app (Contactos, la cuenta de Google, Play Store, los Ajustes…), el modo quiosco queda en pausa y la portada lo dice; el botón Inicio vuelve al panel sin cortar nada, y el quiosco regresa al salir del panel, al pulsar **Terminar** o a los 30 minutos sin volver al panel.

@@ -8,6 +8,9 @@
 # Ejemplos:
 #   .\actualizaciones\publicar.ps1 -Url https://actualizaciones.ejemplo.es/ -Notas "Botón de la radio más grande"
 #   .\actualizaciones\publicar.ps1 -Url https://actualizaciones.ejemplo.es/ -Destino usuario@vps:/var/www/actualizaciones/
+#   .\actualizaciones\publicar.ps1 -Url https://github.com/alvsanmun/LlamaditApp/releases/latest/download/
+#       (GitHub Releases: subir a la release, por este orden, LlamaditApp-X.apk, el APK del
+#       cuidador, LlamaditApp.apk y version.json)
 #   .\actualizaciones\publicar.ps1 -Url http://10.0.2.2:8080/ -Pruebas   (pruebas en el emulador)
 #
 # Antes de publicar, sube versionCode y versionName en app/build.gradle.kts (y en
@@ -85,7 +88,10 @@ function Leer-Apk($apk, $nombre, $notas) {
 New-Item -ItemType Directory -Force $Salida | Out-Null
 Get-ChildItem $Salida -Filter '*.apk' | Remove-Item
 $launcher = Leer-Apk (Join-Path $Raiz "app\build\outputs\apk\$carpetaTipo\app-$carpetaTipo.apk") 'LlamaditApp' $Notas
-$cuidador = Leer-Apk (Join-Path $Raiz "caregiver-app\build\outputs\apk\$carpetaTipo\caregiver-app-$carpetaTipo.apk") 'LlamaditApp-cuidador' $NotasCuidador
+$cuidador = Leer-Apk (Join-Path $Raiz "caregiver-app\build\outputs\apk\$carpetaTipo\caregiver-app-$carpetaTipo.apk") 'LlamaditApp-Cuidador' $NotasCuidador
+
+# Copia con nombre fijo: es la que descarga el código QR de instalación de fábrica.
+Copy-Item (Join-Path $Salida "LlamaditApp-$($launcher.versionName).apk") (Join-Path $Salida 'LlamaditApp.apk') -Force
 
 $manifiesto = [ordered]@{ launcher = $launcher; caregiver = $cuidador }
 $json = $manifiesto | ConvertTo-Json -Depth 4

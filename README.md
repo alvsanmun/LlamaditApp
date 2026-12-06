@@ -124,7 +124,9 @@ LlamaditApp **no tiene servidor: sus autores no reciben ni guardan datos de nadi
 
 **Gestión a distancia (opcional, desde la 1.8):** si el cuidador la activa, el móvil se conecta por internet al proyecto de Firebase **de la propia familia** (creado con su cuenta de Google) y guarda allí una copia de la configuración, los nombres, teléfonos y fotos pequeñas de las personas, la batería y las ubicaciones que se piden desde la app o la web del cuidador. Solo lo ven los cuidadores que la familia vincula. Si no se activa, no se conecta.
 
-**Permiso de internet:** desde la versión 1.6 la app tiene permiso para usar internet, para la radio (opcional) y, desde la 1.8, para la gestión a distancia (opcional). La radio: reproducir las emisoras y, desde el panel del cuidador, buscarlas en el directorio libre [radio-browser.info](https://www.radio-browser.info), que también cuenta las escuchas de cada emisora (sin saber quién escucha). Si el botón Radio no se activa, la app no se conecta a internet. La radio gasta datos móviles: unos 30 a 60 MB por hora.
+**Permiso de internet:** desde la versión 1.6 la app tiene permiso para usar internet, para la radio (opcional) y, desde la 1.8, para la gestión a distancia (opcional). La radio: reproducir las emisoras y, desde el panel del cuidador, buscarlas en el directorio libre [radio-browser.info](https://www.radio-browser.info), que también cuenta las escuchas de cada emisora (sin saber quién escucha). La radio gasta datos móviles: unos 30 a 60 MB por hora.
+
+**Actualizaciones (desde la 1.10):** una vez al día el móvil descarga de GitHub un pequeño archivo (`version.json`, menos de 1 KB) para saber si hay una versión nueva; no envía ningún dato de la persona. La versión nueva solo se descarga e instala cuando el cuidador lo pide desde el panel, la app o la web del cuidador. Aparte de esto, la radio y la gestión a distancia, la app no se conecta a internet.
 
 ## Tecnología
 

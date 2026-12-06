@@ -7,7 +7,7 @@ ordenador. Las dos consultan un servidor web estático con este contenido:
 https://actualizaciones.ejemplo.es/
 ├── version.json
 ├── LlamaditApp-1.10.apk
-└── LlamaditApp-cuidador-1.0.4.apk
+└── LlamaditApp-Cuidador-1.0.4.apk
 ```
 
 ## Cómo funciona
@@ -45,7 +45,7 @@ https://actualizaciones.ejemplo.es/
   "caregiver": {
     "versionCode": 5,
     "versionName": "1.0.4",
-    "url": "LlamaditApp-cuidador-1.0.4.apk",
+    "url": "LlamaditApp-Cuidador-1.0.4.apk",
     "sha256": "…",
     "size": 1234567,
     "notes": "Texto en un solo idioma también vale"
@@ -77,6 +77,23 @@ https://actualizaciones.ejemplo.es/
 
 Si el APK de la release ya está compilado con la misma dirección, también vale subir ese y
 escribir `version.json` a mano.
+
+## Con GitHub Releases (sin VPS)
+
+Es lo que usa la versión publicada (`llamaditapp.updateUrl` en `gradle.properties`):
+
+```
+https://github.com/alvsanmun/LlamaditApp/releases/latest/download/
+```
+
+`latest/download/<archivo>` redirige al archivo de la última release (https y con descargas
+parciales, así que la reanudación funciona). Para cada versión:
+
+1. `.\actualizaciones\publicar.ps1 -Url https://github.com/alvsanmun/LlamaditApp/releases/latest/download/ -Notas "…"`
+2. Sube a la release, por este orden: `LlamaditApp-X.apk` (el primero, para los instaladores
+   antiguos), `LlamaditApp-Cuidador-X.apk`, `LlamaditApp.apk` (nombre fijo para el código QR
+   de instalación) y `version.json`, más el instalador y la web del cuidador.
+3. Márcala como *Latest*: hasta entonces los móviles siguen viendo la anterior.
 
 ## Preparar el VPS
 
