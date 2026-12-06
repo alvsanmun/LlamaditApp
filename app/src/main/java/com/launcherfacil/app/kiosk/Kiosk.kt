@@ -141,6 +141,58 @@ object Kiosk {
         "com.google.android.printservice.recommendation",
         "com.google.android.feedback",
         "com.google.android.apps.accessibility.voiceaccess",
+        // Xiaomi / Redmi (HyperOS): anuncios, seguimiento y apps propias (lista del 2026-11-25,
+        // Redmi A7 Pro). El inicio de Xiaomi (com.miui.home) NO: hace falta con el quiosco en pausa.
+        "com.miui.msa.global", // Anuncios del sistema (MSA)
+        "com.miui.analytics", // Estadísticas de uso
+        "com.xiaomi.mipicks", // GetApps (tienda de Xiaomi)
+        "com.miui.android.fashiongallery", // Carrusel de fondos
+        "com.mi.globalminusscreen", // Tarjetas a la izquierda del inicio
+        "com.mi.appfinder", // Buscador de apps
+        "com.xiaomi.glgm", // Juegos
+        "com.miui.miservice", // Servicios y comentarios
+        "com.miui.bugreport", // Informes de errores
+        "com.miui.yellowpage", // Páginas amarillas
+        "com.xiaomi.barrage", // Notificaciones flotantes
+        "com.miui.cleaner", // Limpiador
+        "com.mi.globalbrowser", // Navegador Mi
+        "com.miui.player", // Música
+        "com.miui.videoplayer", // Mi Vídeo
+        "com.miui.fm", // Radio FM
+        "com.miui.fmservice", // Servicio de Radio FM
+        "com.xiaomi.midrop", // ShareMe
+        "com.miui.huanji", // Mi Mover
+        "com.miui.mishare.connectivity", // Compartir con Xiaomi
+        "com.miui.notes", // Notas
+        "com.miui.compass", // Brújula
+        "com.miui.weather2", // El Tiempo
+        "com.xiaomi.scanner", // Escáner
+        "com.miui.screenrecorder", // Grabadora de pantalla
+        "com.android.soundrecorder", // Grabadora
+        "com.miui.calculator", // Calculadora
+        "com.xiaomi.calendar", // Calendario de Xiaomi
+        "com.android.deskclock", // Reloj y alarmas
+        "com.miui.mediaeditor", // Editor de fotos
+        "com.miui.extraphoto", // Efectos de fotos
+        "cn.wps.xiaomi.abroad.lite", // WPS Office
+        "com.amazon.appmanager", // Instalador de Amazon
+        "com.microsoftsdk.crossdeviceservicebroker", // Servicio de Microsoft
+        "com.dti.aone", // Instalador de apps promocionadas (DTI)
+        "com.orange.update", // Actualizador de Orange
+        // Más apps de Google que la persona no usa (en cualquier marca).
+        "com.google.android.apps.tachyon", // Meet (impide el modo quiosco)
+        "com.google.android.apps.bard", // Gemini
+        "com.google.android.apps.youtube.music", // YouTube Music
+        "com.google.android.youtube", // YouTube
+        "com.google.android.videos", // Google TV
+        "com.google.android.apps.docs", // Drive
+        "com.google.android.apps.subscriptions.red", // Google One
+        "com.google.android.apps.walletnfcrel", // Wallet
+        "com.google.android.apps.magazines", // Google Noticias
+        "com.google.android.apps.chromecast.app", // Google Home
+        "com.google.android.apps.wellbeing", // Bienestar digital
+        "com.google.android.gm", // Gmail
+        "com.google.android.calendar", // Google Calendar
     )
 
     private fun Context.dpm() = getSystemService(DevicePolicyManager::class.java)
