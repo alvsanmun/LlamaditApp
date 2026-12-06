@@ -18,11 +18,14 @@
 
 package com.launcherfacil.cuidador
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import android.webkit.JavascriptInterface
@@ -73,6 +76,9 @@ class MainActivity : ComponentActivity() {
         }
         callback.onReceiveValue(uris)
     }
+
+    /** Para avisar de las versiones nuevas con una notificación (Android 13+ lo pregunta). */
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -175,12 +181,42 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState != null) web.restoreState(savedInstanceState)
         else web.loadUrl("https://${WebViewAssetLoader.DEFAULT_DOMAIN}/assets/cuidador/index.html")
 
-        AppUpdater.checkOnStart(this)
+        // La portada de la web enseña si hay una versión nueva de esta app.
+        AppUpdater.onChanged = { web.evaluateJavascript("window.onAppUpdate && window.onAppUpdate()", null) }
+        UpdateCheckJob.schedule(this)
+        if (Build.VERSION.SDK_INT >= 33 && savedInstanceState == null &&
+            checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
+            !getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)
+        ) {
+            getPreferences(MODE_PRIVATE).edit().putBoolean("askedNotifications", true).apply()
+            askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (intent.getBooleanExtra(UpdateCheckJob.EXTRA_UPDATE, false)) openedFromNotification()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(UpdateCheckJob.EXTRA_UPDATE, false)) openedFromNotification()
+    }
+
+    /** Se ha tocado la notificación de versión nueva: se pregunta ya si se instala. */
+    private fun openedFromNotification() {
+        intent.removeExtra(UpdateCheckJob.EXTRA_UPDATE)
+        UpdateCheckJob.cancelNotification(this)
+        AppUpdater.checkOnStart(this, force = true)
     }
 
     override fun onResume() {
         super.onResume()
         AppUpdater.onResume(this)
+        // Al abrir o volver a la app (como mucho cada hora).
+        AppUpdater.checkOnStart(this)
+    }
+
+    override fun onDestroy() {
+        AppUpdater.onChanged = null
+        super.onDestroy()
     }
 
     override fun onPause() {
@@ -240,5 +276,13 @@ class MainActivity : ComponentActivity() {
         /** "Buscar actualizaciones de esta app". */
         @JavascriptInterface
         fun checkAppUpdate() = runOnUiThread { AppUpdater.checkNow(this@MainActivity) }
+
+        /** La versión nueva de esta app que hay (JSON con versionName y notes), o "". */
+        @JavascriptInterface
+        fun appUpdateInfo(): String = AppUpdater.availableJson(this@MainActivity)
+
+        /** "Actualizar esta app" en la portada. */
+        @JavascriptInterface
+        fun installAppUpdate() = runOnUiThread { AppUpdater.installNow(this@MainActivity) }
     }
 }

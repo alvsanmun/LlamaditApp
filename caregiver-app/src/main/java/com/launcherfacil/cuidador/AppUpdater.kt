@@ -44,16 +44,28 @@ import kotlin.concurrent.thread
 /**
  * Actualizaciones de la app del cuidador desde el servidor de LlamaditApp
  * (BuildConfig.UPDATE_URL + "version.json", clave "caregiver"; el mismo archivo que usa el
- * launcher con la clave "launcher"). Como esta app no es Device Owner, Android siempre pide
- * al cuidador que confirme la instalación; la primera vez, además, que permita a esta app
- * instalar aplicaciones. Android solo acepta la versión nueva si está firmada con la misma
- * clave, y además se comprueba la huella SHA-256 que publica el servidor.
+ * launcher con la clave "launcher").
+ *
+ * Se mira al abrir o volver a la app (como mucho cada hora) y en segundo plano cada pocas
+ * horas (UpdateCheckJob, que avisa con una notificación). Si hay una versión nueva, se
+ * pregunta al cuidador; la portada de la web también la enseña (appUpdateInfo).
+ *
+ * La primera vez Android pide que se permita a esta app instalar aplicaciones y que se
+ * confirme la instalación. Desde Android 12, una vez que la propia app ha instalado una
+ * versión (pasa a ser su "instaladora"), las siguientes se instalan sin esa confirmación.
+ * Android solo acepta la versión nueva si está firmada con la misma clave, y además se
+ * comprueba la huella SHA-256 que publica el servidor.
  */
 object AppUpdater {
     private const val MANIFEST_KEY = "caregiver"
     private const val TIMEOUT_MS = 20_000
     private const val PREFS = "updates"
-    private const val CHECK_EVERY_MS = 12 * 60 * 60 * 1000L
+    private const val CHECK_EVERY_MS = 60 * 60 * 1000L
+    /** "Más tarde" vale un día: después se vuelve a preguntar por la misma versión. */
+    private const val POSTPONE_MS = 24 * 60 * 60 * 1000L
+    private const val KEY_AVAILABLE = "available"
+    /** La web vuelve a dibujar la portada cuando cambia lo que se sabe (window.onAppUpdate). */
+    @Volatile var onChanged: (() -> Unit)? = null
     private const val ACTION_RESULT = "com.launcherfacil.cuidador.UPDATE_RESULT"
 
     data class Release(
@@ -88,19 +100,67 @@ object AppUpdater {
     }
 
     /**
-     * Al abrir la app: como mucho cada 12 h mira si hay una versión nueva y, si la hay y el
-     * cuidador no ha dicho "Más tarde" a esa misma versión, pregunta si se instala.
+     * Al abrir o volver a la app: como mucho cada hora mira si hay una versión nueva y, si la
+     * hay y el cuidador no ha dicho "Más tarde" hace menos de un día, pregunta si se instala.
+     * [force] (al tocar la notificación): mira ya y pregunta siempre.
      */
-    fun checkOnStart(activity: Activity) {
+    fun checkOnStart(activity: Activity, force: Boolean = false) {
         if (!isConfigured) return
         val prefs = activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val now = System.currentTimeMillis()
-        if (now - prefs.getLong("checkedAt", 0) < CHECK_EVERY_MS) return
+        if (!force && now - prefs.getLong("checkedAt", 0) < CHECK_EVERY_MS) return
         prefs.edit().putLong("checkedAt", now).apply()
         fetchAsync(activity) { release, _ ->
-            if (release == null || release.versionCode == prefs.getLong("postponed", -1)) return@fetchAsync
-            offer(activity, release)
+            if (release == null) return@fetchAsync
+            val postponed = release.versionCode == prefs.getLong("postponed", -1) &&
+                now - prefs.getLong("postponedAt", 0) < POSTPONE_MS
+            if (force || !postponed) offer(activity, release)
         }
+    }
+
+    /** Para la portada de la web: la versión nueva que hay (JSON), o "" si está al día. */
+    fun availableJson(context: Context): String {
+        val saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY_AVAILABLE, null) ?: return ""
+        return runCatching {
+            val json = JSONObject(saved)
+            if (json.getLong("versionCode") > installedVersionCode(context)) {
+                JSONObject().put("versionName", json.getString("versionName")).put("notes", json.optString("notes")).toString()
+            } else ""
+        }.getOrDefault("")
+    }
+
+    /** "Actualizar esta app" en la portada de la web: vuelve a mirar el servidor e instala. */
+    fun installNow(activity: Activity) {
+        if (busy) {
+            checkNow(activity)
+            return
+        }
+        fetchAsync(activity) { release, error ->
+            when {
+                error != null -> toast(activity, activity.getString(R.string.app_update_failed, error))
+                release == null -> toast(activity, activity.getString(R.string.app_update_latest))
+                else -> start(activity, release)
+            }
+        }
+    }
+
+    /** Guarda la última versión encontrada (o nada, si está al día). */
+    private fun remember(context: Context, release: Release?) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val before = prefs.getString(KEY_AVAILABLE, null)
+        val now = release?.let {
+            JSONObject().put("versionCode", it.versionCode).put("versionName", it.versionName).put("notes", it.notes).toString()
+        }
+        if (before == now) return
+        prefs.edit().putString(KEY_AVAILABLE, now).apply()
+        main.post { onChanged?.invoke() }
+    }
+
+    /** Desde segundo plano (UpdateCheckJob): la versión nueva, o null. Guarda lo que encuentra. */
+    internal fun fetchNewer(context: Context): Release? {
+        val release = fetchRelease()?.takeIf { it.versionCode > installedVersionCode(context) }
+        remember(context, release)
+        return release
     }
 
     /** Desde la web ("Buscar actualizaciones de esta app"): siempre responde algo. */
@@ -164,6 +224,7 @@ object AppUpdater {
         thread(name = "AppUpdater") {
             val result = runCatching { fetchRelease() }
             val release = result.getOrNull()?.takeIf { it.versionCode > installedVersionCode(activity) }
+            if (result.isSuccess) remember(activity, release)
             main.post {
                 if (!activity.isFinishing && !activity.isDestroyed) {
                     done(release, result.exceptionOrNull()?.let { it.message ?: it.javaClass.simpleName })
@@ -184,7 +245,7 @@ object AppUpdater {
             .setPositiveButton(R.string.app_update_now) { _, _ -> start(activity, release) }
             .setNegativeButton(R.string.app_update_later) { _, _ ->
                 activity.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-                    .putLong("postponed", release.versionCode).apply()
+                    .putLong("postponed", release.versionCode).putLong("postponedAt", System.currentTimeMillis()).apply()
             }
             .show()
     }
@@ -233,6 +294,9 @@ object AppUpdater {
                 val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
                     setAppPackageName(app.packageName)
                     if (release.size > 0) setSize(release.size)
+                    // Sin la confirmación de Android si esta app ya es la que instaló la versión
+                    // actual (desde la segunda actualización). Si no, Android la pide igual.
+                    if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
                 }
                 val id = installer.createSession(params)
                 session = installer.openSession(id)

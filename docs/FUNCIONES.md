@@ -330,8 +330,10 @@ Opcional, para el cuidador. Desde su **móvil Android**, con la **app del cuidad
 - **Personas**: añadir, cambiar la foto (con la cámara del cuidador), el nombre o el teléfono, ordenar y quitar; quién es el contacto del SOS, quién tiene WhatsApp y quién puede pedir la ubicación por SMS.
 - **Pantalla principal**, dibujo del SOS, botón para volver, **Volver a casa** (dirección y avisos), **ejercicios** y su nivel, **radio** (apagado automático) y **Wi-Fi**.
 - La **batería** y cuándo se conectó por última vez, y la **actividad**: si ha pulsado el SOS o Volver a casa, si ha llegado a casa o si tiene la batería baja.
+- **Varios móviles** (también de familias distintas): portada **Mis móviles** con el resumen de todos y sus avisos, cambiar de uno a otro con un toque, añadirlos y quitarlos, y **actualizar todos a la vez**. La app del cuidador se actualiza sola, avisando con una notificación. Ver [la guía](GESTION-A-DISTANCIA.md#6-varios-móviles-y-varias-familias).
 
 <p align="center">
+  <img src="img/capturas/62-cuidador-moviles.jpg" alt="App del cuidador: Mis móviles, resumen de todos los móviles con sus avisos" width="200">
   <img src="img/capturas/51-cuidador-movil.jpg" alt="App del cuidador: estado del móvil, ¿Dónde está?, Hacer sonar, actividad y apartados" width="200">
   <img src="img/capturas/52-cuidador-qr.jpg" alt="App del cuidador: código QR para vincular el móvil de la persona" width="200">
   <img src="img/capturas/49-panel-gestion-distancia.jpg" alt="Panel del móvil: gestión a distancia conectada" width="200">
@@ -340,7 +342,7 @@ Opcional, para el cuidador. Desde su **móvil Android**, con la **app del cuidad
 
 **Sin servidores de LlamaditApp:** cada familia crea **su propio proyecto de Firebase** (un servicio de Google, gratuito para este uso) con su cuenta de Google. Los datos se quedan ahí y solo los ven los cuidadores que la familia vincula. La guía [GESTION-A-DISTANCIA.md](GESTION-A-DISTANCIA.md) lo explica paso a paso (unos 15 minutos, una sola vez).
 
-**Cómo se vincula:** el cuidador pega los datos del proyecto en la app o la web, pulsa **Vincular un móvil** y le sale un **código QR** (vale 15 minutos). En el panel del móvil de la persona, **Gestión a distancia → Hacer una foto al código QR**. Si no está delante, puede mandar una captura del código y usar **Elegir una foto del código QR**. Los demás cuidadores reciben una **invitación** (Vinculación → Invitar a otro cuidador) y vinculan el móvil con su propio código.
+**Cómo se vincula:** el cuidador pega los datos del proyecto en la app o la web, pulsa **Añadir un móvil** y le sale un **código QR** (vale 15 minutos). En el panel del móvil de la persona, **Gestión a distancia → Hacer una foto al código QR**. Si no está delante, puede mandar una captura del código y usar **Elegir una foto del código QR**. Los demás cuidadores reciben una **invitación** (Vinculación → Invitar a otro cuidador) y vinculan el móvil con su propio código.
 
 **Necesita internet** en el móvil de la persona (datos móviles, muy poco). Conviene pulsar **Permitir que funcione en segundo plano** si el panel lo pide, para que las peticiones lleguen con la pantalla apagada.
 

@@ -15,5 +15,7 @@
     <string name="app_update_latest">Sie haben die neueste Version.</string>
     <string name="app_update_checking">Suche nach Updates…</string>
     <string name="app_update_busy">Die neue Version wird bereits heruntergeladen…</string>
+    <string name="app_update_channel">Neue Versionen der Betreuer-App</string>
+    <string name="app_update_notification">Version %1$s ist verfügbar. Zum Aktualisieren tippen.</string>
     <string name="app_update_not_configured">Diese Version hat keine Updates über das Internet.</string>
 </resources>

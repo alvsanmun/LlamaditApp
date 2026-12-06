@@ -30,7 +30,9 @@ La gestión a distancia es **opcional**: sin ella, LlamaditApp funciona igual, y
    - [3.2. Web del cuidador en el ordenador](#32-web-del-cuidador-en-el-ordenador)
 4. [Vincular el móvil de la persona](#4-vincular-el-móvil-de-la-persona)
 5. [Más cuidadores](#5-más-cuidadores)
-6. [Preguntas](#6-preguntas)
+6. [Varios móviles y varias familias](#6-varios-móviles-y-varias-familias)
+7. [Actualizaciones](#7-actualizaciones)
+8. [Preguntas](#8-preguntas)
 
 ---
 
@@ -204,7 +206,7 @@ Se hace una vez por cada cuidador. Lo más fácil es tener los dos móviles dela
 
 ### 4.1. En la app o la web del cuidador
 
-1. Pulsa **Vincular un móvil**.
+1. En **Mis móviles**, pulsa **Añadir un móvil** (si cuidas a varias familias, elige antes de cuál es).
 2. Escribe **tu nombre** (así aparecerás en el móvil de la persona) y pulsa **Crear el código QR**. El código vale **15 minutos** y solo sirve una vez.
 
 <p align="center"><img src="img/distancia/d08-app-qr.jpg" width="230" alt="Código QR para vincular el móvil"></p>
@@ -247,11 +249,33 @@ Cada cuidador tiene su propia app o web, conectada al mismo proyecto.
 
 <p align="center"><img src="img/distancia/d11-app-invitar.jpg" width="230" alt="Invitar a otro cuidador"></p>
 
-Todos los cuidadores vinculados aparecen en el panel del móvil, en **Gestión a distancia → Cuidadores vinculados**, y se pueden quitar desde ahí. Cada uno también puede desvincularse desde su app o web (**Vinculación → Desvincular este móvil**).
+Todos los cuidadores vinculados aparecen en el panel del móvil, en **Gestión a distancia → Cuidadores vinculados**, y se pueden quitar desde ahí. Cada uno también puede desvincularse desde su app o web (**Vinculación → Quitar este móvil de mi lista**, o **Quitar móviles** en la portada).
 
 ---
 
-## 6. Preguntas
+## 6. Varios móviles y varias familias
+
+Un mismo cuidador puede gestionar **todos los móviles que quiera** desde la misma app o web (desde la app del cuidador 1.1).
+
+- **Mis móviles** (la portada) enseña un **resumen de todos**: si están conectados, la batería y lo que hay que mirar, con los más urgentes arriba: un **SOS** de las últimas 24 horas o la **batería baja** en rojo; **sin conexión** desde hace más de 3 horas, **modo quiosco en pausa**, **pastillas sin tomar** o una **versión nueva** en ámbar. Arriba, cuántos móviles hay, cuántos tienen avisos y cuántos están por actualizar.
+- Tocar un móvil abre su ficha. Arriba de la ficha hay una fila con los nombres de todos para **cambiar de móvil** con un toque.
+- **Añadir un móvil**: si es de la **misma familia** (por ejemplo, el abuelo y la abuela), se vincula al mismo proyecto como en el paso 4. Si es de **otra familia**, que tiene su propio proyecto de Firebase, primero **Añadir otra familia** y pega sus datos o su invitación; después **Añadir un móvil** y elige esa familia.
+<p align="center"><img src="img/capturas/62-cuidador-moviles.jpg" width="230" alt="Mis móviles: resumen de todos los móviles"></p>
+
+- **Quitar móviles**: deja de gestionarlos (el móvil sigue funcionando igual y los demás cuidadores no cambian). Para volver, hay que vincularlo otra vez.
+- En **Familias**, cada proyecto tiene **Invitar a otro cuidador** y **Quitar** (deja de verse en esta app; no borra nada en Firebase).
+
+---
+
+## 7. Actualizaciones
+
+- **Móviles de las personas:** cuando hay una versión nueva de LlamaditApp, la portada lo avisa y aparece **Actualizar los N** para instalarla en todos a la vez (o **Actualizar el móvil** dentro de cada uno). Nunca se actualizan solos: lo decides tú. **Buscar actualizaciones** les pide que miren ahora mismo.
+- **La app del cuidador** mira sola si hay una versión nueva al abrirla y cada pocas horas, y te avisa con una **notificación** y en la portada (**Actualizar esta app**). Lo nuevo de la web del cuidador llega con ella. La primera vez Android pide permiso para instalar y una confirmación; desde la segunda (en Android 12 o más nuevo) ya no.
+- La primera versión con actualizaciones es la **1.0.4**: si tienes una anterior, instala una vez la nueva a mano (paso 3.1).
+
+---
+
+## 8. Preguntas
 
 **¿Cuánto cuesta?** Nada. El plan gratuito de Firebase permite 50 000 lecturas y 20 000 escrituras al día; un móvil con varios cuidadores usa una pequeña parte. Sin tarjeta de crédito no puede cobrar nada: si algún día se superara, dejaría de responder hasta el día siguiente.
 

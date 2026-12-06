@@ -131,6 +131,7 @@ Lo nuevo de las últimas versiones, todo desde el panel del cuidador:
 
 | Novedad | Dónde se explica |
 |---|---|
+| **Varios móviles en la app del cuidador** (cuidador 1.1): portada con el resumen de todos los móviles que cuidas (también de familias distintas), cambiar de uno a otro, añadir y quitar, y **actualizar todos a la vez**; la app del cuidador avisa sola de sus versiones nuevas | [Gestión a distancia](GESTION-A-DISTANCIA.md#6-varios-móviles-y-varias-familias) |
 | **Actualizaciones por internet** (1.10): desde la próxima versión ya no hace falta el ordenador: en el panel, apartado **Actualizaciones**, "Buscar actualizaciones" y "Actualizar ahora" (o "Actualizar el móvil" desde la app o la web del cuidador). Se instala sin preguntar y el modo quiosco sigue igual. La app del cuidador también se actualiza sola (1.0.4) | [Funciones](FUNCIONES.md#panel-del-cuidador) |
 | **Aviso de batería baja** (1.9): el dibujo del móvil y el cargador al bajar del porcentaje que elijas | [Guía, paso 9.8](GUIA-INSTALACION.md#98-batería-baja-opcional) |
 | **Pastillas** (1.9): a cada hora, la foto de cada caja y cuántas tomar; la persona contesta con el botón verde (tomada) o el rojo (no se la toma) y tú lo ves en la actividad y en el **historial de tomas**, con la foto de cada caja (1.9.1) | [Guía, paso 9.9](GUIA-INSTALACION.md#99-pastillas-opcional) |

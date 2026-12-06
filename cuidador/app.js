@@ -189,88 +189,127 @@ const unb64 = s => decodeURIComponent(escape(atob(s.replace(/-/g, '+').replace(/
 /** Enlace para otro cuidador: lleva los datos del proyecto después de #, que no llega a ningún servidor. */
 const inviteLink = config => `${location.origin}${location.pathname}#proyecto=${b64(JSON.stringify(config))}`;
 
-function loadConfig() {
+/**
+ * Proyectos guardados en este navegador (uno por familia). Antes solo había uno ("project"):
+ * se pasa a la lista nueva. Un enlace de invitación (#proyecto=…) añade el suyo.
+ */
+function loadProjects() {
+  let list = [];
+  try {
+    list = (JSON.parse(localStorage.getItem('projects') || '[]') || [])
+      .map(c => { const p = parseConfig(JSON.stringify(c)); return p && Object.assign(p, c.appName ? { appName: c.appName } : {}); })
+      .filter(Boolean);
+  } catch (e) { list = []; }
+  const old = parseConfig(localStorage.getItem('project') || '');
+  if (old && !list.some(c => c.projectId === old.projectId)) list.unshift(old);
+  localStorage.removeItem('project');
+  // Firebase guarda la sesión (el usuario anónimo vinculado a los móviles) con el nombre de
+  // la conexión. El proyecto que ya se usaba antes de poder tener varios usaba la conexión
+  // por defecto: la conserva, o se perdería el acceso a sus móviles. Los nuevos, la suya.
+  for (const c of list) {
+    if (c.appName) continue;
+    c.appName = list.some(x => x.appName === DEFAULT_APP) ? c.projectId : DEFAULT_APP;
+  }
   const hash = new URLSearchParams(location.hash.slice(1)).get('proyecto');
   if (hash) {
     history.replaceState(null, '', location.pathname);
     try {
       const fromLink = parseConfig(unb64(hash));
       if (fromLink) {
-        const old = parseConfig(localStorage.getItem('project') || '');
-        if (!old || old.projectId === fromLink.projectId ||
-            confirm(`Ya usas el proyecto «${old.projectId}». ¿Cambiar al proyecto «${fromLink.projectId}»? Dejarás de ver los móviles del otro.`)) {
-          if (old && old.projectId !== fromLink.projectId) localStorage.removeItem('device');
-          localStorage.setItem('project', JSON.stringify(fromLink));
-        }
+        const i = list.findIndex(c => c.projectId === fromLink.projectId);
+        if (i >= 0) list[i] = Object.assign(fromLink, { appName: list[i].appName });
+        else list.push(Object.assign(fromLink, { appName: list.some(x => x.appName === DEFAULT_APP) ? fromLink.projectId : DEFAULT_APP }));
       }
     } catch (e) { /* Enlace roto: se ignora. */ }
   }
-  return parseConfig(localStorage.getItem('project') || '');
+  localStorage.setItem('projects', JSON.stringify(list));
+  return list;
 }
 
-const config = loadConfig();
-const fb = config && initializeApp(config);
-const auth = fb && getAuth(fb);
-const db = fb && getFirestore(fb);
+const DEFAULT_APP = '[DEFAULT]';
+
+function saveProjects(list) {
+  localStorage.setItem('projects', JSON.stringify(list));
+}
+
+const projects = loadProjects();
+
+/** Por proyecto: conexión, usuario (anónimo) y móviles que cuida. */
+const P = {};
+for (const config of projects) {
+  const { appName, ...options } = config;
+  const fb = appName === DEFAULT_APP ? initializeApp(options) : initializeApp(options, appName || config.projectId);
+  P[config.projectId] = {
+    pid: config.projectId, config, auth: getAuth(fb), db: getFirestore(fb),
+    uid: null, devices: [], loaded: false, error: null, last: {}, lastUnsub: {}
+  };
+}
 
 const S = {
-  uid: null,
-  devices: [],          // [{id, data}]
-  deviceId: localStorage.getItem('device') || null,
+  cur: null,            // {pid, id}: el móvil abierto
   device: null,         // datos del móvil abierto
   photos: {},           // contactId → dataURL
   events: [],
   view: { name: 'home' },
+  editList: false,      // portada en modo "quitar móviles"
   lastLocate: null,
   ringWanted: null,     // true/false: sonar o parar pedido y aún sin confirmar
   unsub: []
 };
 
-if (auth) {
-  onAuthStateChanged(auth, user => {
+/** Proyecto del móvil abierto (o el de la pantalla de vincular/invitar). */
+const cur = () => P[S.cur?.pid] || null;
+const curDb = () => cur()?.db;
+/** Todos los móviles, de todos los proyectos, con el proyecto al que pertenecen. */
+const allDevices = () => projects.flatMap(c => (P[c.projectId].devices || []).map(d => ({ pid: c.projectId, ...d })));
+const projectName = pid => P[pid]?.config.projectId || pid;
+
+for (const p of Object.values(P)) {
+  onAuthStateChanged(p.auth, user => {
     if (!user) {
-      signInAnonymously(auth).catch(e => {
-        app.innerHTML = `${top('LlamaditApp · Cuidador')}<div class="card">
-          <p class="warn">No se puede conectar con el proyecto «${esc(config.projectId)}»: ${esc(e.code || e.message)}</p>
-          <p class="hint">Comprueba que en Firebase está activado el acceso anónimo y que los datos son los de la app web del proyecto (mira la <a href="${GUIDE_URL}" target="_blank" rel="noopener">guía</a>).</p>
-          <button class="btn" id="change">Cambiar los datos del proyecto</button></div>`;
-        $('#change').onclick = forgetProject;
+      signInAnonymously(p.auth).catch(e => {
+        p.error = e.code || e.message;
+        render();
       });
       return;
     }
-    S.uid = user.uid;
-    listenDevices();
+    p.uid = user.uid;
+    p.error = null;
+    listenDevices(p);
     render();
   });
-} else {
-  viewSetup();
 }
+if (!projects.length) viewSetup();
 
-/** Olvida el proyecto en este navegador (los móviles no cambian). */
-function forgetProject() {
-  if (S.uid && !confirm('¿Cambiar los datos del proyecto? Dejarás de ver los móviles hasta volver a ponerlos.')) return;
-  localStorage.removeItem('project');
+/** Quita un proyecto de este navegador (los móviles no cambian). */
+function forgetProject(pid) {
+  if (!confirm(`¿Quitar la familia «${projectName(pid)}» de esta app? Dejarás de ver sus móviles hasta volver a poner los datos del proyecto.`)) return;
+  saveProjects(projects.filter(c => c.projectId !== pid));
   localStorage.removeItem('device');
   location.reload();
 }
 
-/** Primera vez: pegar los datos del proyecto de Firebase de la familia. */
+/** Pegar los datos del proyecto de Firebase de una familia (la primera vez, o para añadir otra). */
 function viewSetup() {
-  app.innerHTML = `${top('LlamaditApp · Cuidador')}
+  const adding = projects.length > 0;
+  if (adding) S.view.form = true;
+  app.innerHTML = `${top(adding ? 'Añadir una familia' : 'LlamaditApp · Cuidador', adding ? 'home' : '')}
     <div class="card">
-      <p class="hint">Para gestionar a distancia el móvil de la persona, tu familia necesita su propio
-      <b>proyecto de Firebase</b> (de Google, gratuito). Los datos se guardan ahí, en vuestra cuenta: ni
-      LlamaditApp ni nadie más puede verlos.</p>
+      <p class="hint">Para gestionar a distancia el móvil de una persona, su familia necesita su propio
+      <b>proyecto de Firebase</b> (de Google, gratuito). Los datos se guardan ahí, en la cuenta de la familia:
+      ni LlamaditApp ni nadie más puede verlos.</p>
       <p class="hint">Si no lo tenéis, créalo siguiendo la <a href="${GUIDE_URL}" target="_blank" rel="noopener">guía paso a paso</a> (unos 15 minutos).
       Si otro cuidador ya lo tiene, pídele su enlace de invitación y pégalo aquí.</p>
+      ${adding ? '<p class="hint">Si los móviles son de la misma familia, no hace falta: vincúlalos al mismo proyecto con <b>Añadir un móvil</b>.</p>' : ''}
     </div>
     <div class="card">
       <label class="field">Datos del proyecto (la configuración de la app web que da Firebase) o enlace de invitación
         <textarea id="cfg" rows="8" spellcheck="false" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  appId: &quot;…&quot;&#10;};"></textarea></label>
       <button class="btn primary" id="save">Guardar</button>
       <p class="warn" id="err" hidden></p>
-      <p class="hint">Se guardan solo en este navegador.</p>
+      <p class="hint">Se guardan solo en este dispositivo.</p>
     </div>`;
+  if (adding) bind();
   $('#save').onclick = () => {
     const parsed = parseConfig($('#cfg').value);
     if (!parsed) {
@@ -278,45 +317,70 @@ function viewSetup() {
       $('#err').hidden = false;
       return;
     }
-    localStorage.setItem('project', JSON.stringify(parsed));
+    const same = projects.find(c => c.projectId === parsed.projectId);
+    const list = projects.filter(c => c !== same);
+    parsed.appName = same?.appName || (list.some(x => x.appName === DEFAULT_APP) ? parsed.projectId : DEFAULT_APP);
+    list.push(parsed);
+    saveProjects(list);
     location.reload();
   };
 }
 
-function listenDevices() {
-  S.devicesUnsub?.();
-  S.devicesUnsub = onSnapshot(query(collection(db, 'devices'), where('caregivers', 'array-contains', S.uid)), snap => {
-    const before = new Set(S.devices.map(d => d.id));
-    S.devices = snap.docs.map(d => ({ id: d.id, data: d.data() }));
+function listenDevices(p) {
+  p.devicesUnsub?.();
+  p.devicesUnsub = onSnapshot(query(collection(p.db, 'devices'), where('caregivers', 'array-contains', p.uid)), snap => {
+    const before = new Set(p.devices.map(d => d.id));
+    p.devices = snap.docs.map(d => ({ id: d.id, data: d.data() }));
     // Un móvil nuevo mientras se enseña el QR: acaba de aceptar la invitación.
-    const added = S.view.name === 'link' && S.loaded && S.devices.find(d => !before.has(d.id));
-    S.loaded = true;
+    const added = S.view.name === 'link' && S.view.pid === p.pid && p.loaded && p.devices.find(d => !before.has(d.id));
+    p.loaded = true;
+    listenLastEvents(p);
     if (added) {
+      clearInterval(S.linkTimer);
       toast('Móvil vinculado ✓');
-      openDevice(added.id);
+      openDevice(p.pid, added.id);
       render(true);
       return;
     }
-    if (S.deviceId && !S.devices.some(d => d.id === S.deviceId)) closeDevice();
-    // Al volver a abrir la web: el último móvil que se miró (o el único que hay).
-    if (S.deviceId && !S.unsub.length && S.view.name !== 'link') openDevice(S.deviceId);
-    if (!S.deviceId && S.devices.length === 1 && S.view.name === 'home') openDevice(S.devices[0].id);
+    if (S.cur?.pid === p.pid && !p.devices.some(d => d.id === S.cur.id)) {
+      closeDevice();
+      S.view = { name: 'home' };
+    }
     render();
-  }, e => console.warn('devices', e));
+  }, e => { p.error = e.code || e.message; render(); });
 }
 
-function openDevice(id) {
+/** Lo último que ha pasado en cada móvil (para avisar de un SOS en la portada). */
+function listenLastEvents(p) {
+  const ids = new Set(p.devices.map(d => d.id));
+  for (const id of Object.keys(p.lastUnsub)) {
+    if (!ids.has(id)) { p.lastUnsub[id](); delete p.lastUnsub[id]; delete p.last[id]; }
+  }
+  for (const id of ids) {
+    if (p.lastUnsub[id]) continue;
+    p.lastUnsub[id] = onSnapshot(query(collection(p.db, 'devices', id, 'events'), orderBy('at', 'desc'), limit(1)), snap => {
+      p.last[id] = snap.docs[0]?.data() || null;
+      render();
+    }, () => {});
+  }
+}
+
+function openDevice(pid, id) {
   closeDevice();
-  S.deviceId = id;
-  localStorage.setItem('device', id);
+  const p = P[pid];
+  if (!p) return;
+  S.cur = { pid, id };
+  localStorage.setItem('device', `${pid}/${id}`);
   S.view = { name: 'device' };
-  const ref = doc(db, 'devices', id);
+  S.lastLocate = null;
+  S.ringWanted = null;
+  const ref = doc(p.db, 'devices', id);
   S.unsub.push(onSnapshot(ref, snap => {
     S.device = snap.data() || null;
     if (S.ringWanted !== null && S.device?.state?.ringing === S.ringWanted) S.ringWanted = null;
     render();
   },
-    () => { closeDevice(); render(); }));
+    () => { closeDevice(); S.view = { name: 'home' }; render(); }));
   S.unsub.push(onSnapshot(collection(ref, 'photos'), snap => {
     snap.docChanges().forEach(c => {
       if (c.type === 'removed') delete S.photos[c.doc.id];
@@ -333,7 +397,7 @@ function openDevice(id) {
 function closeDevice() {
   S.unsub.forEach(u => u());
   S.unsub = [];
-  S.deviceId = null;
+  S.cur = null;
   S.device = null;
   S.photos = {};
   S.events = [];
@@ -341,18 +405,19 @@ function closeDevice() {
 }
 
 /**
- * Deja una orden al móvil y espera a que la haga. Devuelve el resultado, o lanza un
+ * Deja una orden a un móvil y espera a que la haga. Devuelve el resultado, o lanza un
  * error si el móvil dice que ha fallado. Si tarda, avisa de que se hará en cuanto tenga
  * conexión (la orden se queda guardada).
  */
-async function send(type, args = {}, { quiet = false, timeout = 25000 } = {}) {
-  const ref = await addDoc(collection(db, 'devices', S.deviceId, 'commands'), {
-    type, args, by: S.uid, status: 'pending', at: serverTimestamp()
+async function sendTo(pid, id, type, args = {}, { quiet = false, timeout = 25000 } = {}) {
+  const p = P[pid];
+  const ref = await addDoc(collection(p.db, 'devices', id, 'commands'), {
+    type, args, by: p.uid, status: 'pending', at: serverTimestamp()
   });
   if (!quiet) toast('Enviado al móvil…', 0);
   return new Promise((resolve, reject) => {
     const slow = setTimeout(() => {
-      toast('El móvil no responde ahora. Se hará en cuanto tenga conexión.', 6000);
+      if (!quiet) toast('El móvil no responde ahora. Se hará en cuanto tenga conexión.', 6000);
     }, timeout);
     const stop = onSnapshot(ref, snap => {
       const c = snap.data();
@@ -363,12 +428,15 @@ async function send(type, args = {}, { quiet = false, timeout = 25000 } = {}) {
         if (!quiet) toast('Hecho ✓');
         resolve(c.result || {});
       } else {
-        toast('No se ha podido: ' + (c.error || 'error'), 6000);
+        if (!quiet) toast('No se ha podido: ' + (c.error || 'error'), 6000);
         reject(new Error(c.error));
       }
     });
   });
 }
+
+/** Orden al móvil abierto. */
+const send = (type, args, opts) => sendTo(S.cur.pid, S.cur.id, type, args, opts);
 
 // --- Navegación ---------------------------------------------------------------------------
 function go(view) {
@@ -384,7 +452,7 @@ window.addEventListener('popstate', () => {});
  * redibujaran con cada cambio del móvil, se perdería lo que se está escribiendo.
  */
 function render(force = false) {
-  if (!S.uid) return;
+  if (!projects.length) return;
   const v = S.view;
   if (!force && v.form) return;
   const views = {
@@ -392,9 +460,11 @@ function render(force = false) {
     personForm: viewPersonForm, sos: viewSos, screen: viewScreen, locate: viewLocate, house: viewHouse,
     exercises: viewExercises, radio: viewRadio, connection: viewConnection, settings: viewSettings, where: viewWhere,
     battery: viewBattery, pills: viewPills, pillForm: viewPillForm, pillHistory: viewPillHistory, news: viewNews,
-    update: viewUpdate
+    update: viewUpdate, setup: viewSetup
   };
-  if (S.deviceId && !S.device && v.name !== 'link') {
+  const free = ['home', 'link', 'share', 'setup'].includes(v.name);
+  if (!free && !S.cur) return viewHome();
+  if (S.cur && !S.device && !free) {
     app.innerHTML = '<p class="loading">Conectando con el móvil…</p>';
     return;
   }
@@ -417,26 +487,198 @@ const st = () => S.device?.state || {};
 
 // --- Pantallas ----------------------------------------------------------------------------
 
+/**
+ * Lo que hay que mirar en un móvil, de más a menos grave: [texto, 'bad' | 'warn'].
+ * Lo usan la portada (resumen de todos) y el selector de móviles.
+ */
+function deviceAlerts(d, last) {
+  const s = d.data.state || {};
+  const out = [];
+  const lastAt = last?.at?.toDate?.();
+  if (last?.type === 'sos' && lastAt && Date.now() - lastAt.getTime() < 24 * 3600000) out.push([`¡SOS! ${when(lastAt)}`, 'bad']);
+  const seen = s.lastSeen?.toDate?.();
+  if (!seen || Date.now() - seen.getTime() > 3 * 3600000) out.push([`Sin conexión ${seen ? ago(seen) : ''}`.trim(), 'warn']);
+  const b = s.battery;
+  if (b && !b.charging && b.percent <= (s.lowBattery?.percent || 20)) out.push([`Batería baja: ${b.percent} %`, 'bad']);
+  if (s.kiosk === 'paused' || s.kiosk === 'session') out.push(['Modo quiosco en pausa', 'warn']);
+  if (s.kiosk === 'off') out.push(['Sin modo quiosco', 'warn']);
+  if (s.pills?.enabled) {
+    const w = pillWeek(s.pills);
+    const n = w.total - w.taken;
+    if (n > 0) out.push([`${n} ${n === 1 ? 'toma' : 'tomas'} de pastillas sin hacer en 7 días`, 'warn']);
+  }
+  if (s.update?.status === 'available') out.push([`Versión nueva: ${s.update.available?.versionName || ''}`, 'warn']);
+  if (s.update?.status === 'error') out.push(['No se ha podido actualizar', 'warn']);
+  return out;
+}
+
+const deviceName = d => d.data.state?.name || 'Sin nombre';
+
+/** Móviles con una versión nueva de LlamaditApp esperando a que el cuidador la instale. */
+const updatable = () => allDevices().filter(d => d.data.state?.update?.status === 'available');
+
+/** Versión nueva de esta app del cuidador (la sabe la parte nativa), o null. */
+function appUpdate() {
+  try {
+    const info = window.LlamaditApp?.appUpdateInfo?.();
+    return info ? JSON.parse(info) : null;
+  } catch (e) { return null; }
+}
+
+/**
+ * Portada: resumen de todos los móviles que cuida (de todas las familias), con lo que
+ * necesita atención arriba, y desde aquí se abren, se añaden, se quitan y se actualizan.
+ */
 function viewHome() {
-  const list = S.devices.map(d => `
-    <button class="section-row" data-dev="${esc(d.id)}">
-      <span class="icon" style="background:var(--navy)">${svg('people')}</span>
-      <span class="text"><span class="title">${esc(d.data.state?.name || 'Sin nombre')}</span>
-      <span class="sub">Visto ${ago(d.data.state?.lastSeen?.toDate())}</span></span>${svg('chev', 'class="chev"')}
-    </button>`).join('');
-  app.innerHTML = `${top('LlamaditApp · Cuidador')}
-    ${S.devices.length ? `<div class="label">Móviles que cuidas</div>${list}` : `<div class="card"><p class="hint">Todavía no has vinculado ningún móvil.</p></div>`}
-    <button class="btn primary" id="link">Vincular un móvil</button>
-    <div class="label">Proyecto de la familia</div>
-    <div class="card">
-      <p class="hint">Proyecto de Firebase: <b>${esc(config.projectId)}</b></p>
-      <button class="btn" id="share">Invitar a otro cuidador</button>
-      <button class="btn" id="change">Cambiar los datos del proyecto</button>
+  const devices = allDevices();
+  const families = projects.length;
+  const withAlerts = devices.map(d => ({ d, alerts: deviceAlerts(d, P[d.pid].last[d.id]) }));
+  // Primero los que tienen algo grave, luego los que tienen algo que mirar, luego por nombre.
+  const rank = a => a.alerts.some(x => x[1] === 'bad') ? 0 : a.alerts.length ? 1 : 2;
+  withAlerts.sort((a, b) => rank(a) - rank(b) || deviceName(a.d).localeCompare(deviceName(b.d)));
+  const attention = withAlerts.filter(a => a.alerts.length).length;
+  const loading = projects.some(c => !P[c.projectId].loaded && !P[c.projectId].error);
+  const upd = updatable();
+  const own = appUpdate();
+
+  const card = ({ d, alerts }) => {
+    const s = d.data.state || {};
+    const seen = s.lastSeen?.toDate?.();
+    const online = seen && Date.now() - seen.getTime() < 45 * 60000;
+    const b = s.battery;
+    const name = deviceName(d);
+    const hue = [...d.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
+    const photo = `<span class="av" style="background:hsl(${hue} 45% 42%)">${esc(name.trim().charAt(0).toUpperCase() || '?')}</span>`;
+    return `<div class="dev-card ${alerts.some(x => x[1] === 'bad') ? 'lvl-bad' : alerts.length ? 'lvl-warn' : ''}">
+      <button class="dev-main" data-dev="${esc(d.pid)}/${esc(d.id)}">
+        ${photo}
+        <span class="dev-text">
+          <span class="dev-name">${esc(deviceName(d))}</span>
+          <span class="dev-sub"><span class="dot" style="background:${online ? '#2E7D32' : '#F9A825'}"></span>${online ? 'Conectado' : 'Visto ' + esc(ago(seen))}${b ? ` · 🔋 ${b.percent} %${b.charging ? ' ⚡' : ''}` : ''}</span>
+          ${families > 1 ? `<span class="dev-fam">Familia: ${esc(projectName(d.pid))}</span>` : ''}
+          ${alerts.length ? alerts.map(([t, k]) => `<span class="dev-alert ${k}">${esc(t)}</span>`).join('') : '<span class="dev-ok">Todo bien</span>'}
+        </span>${S.editList ? '' : svg('chev', 'class="chev"')}
+      </button>
+      ${S.editList ? `<button class="btn danger small" data-del="${esc(d.pid)}/${esc(d.id)}">Quitar</button>` : ''}
     </div>`;
-  app.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => openDevice(b.dataset.dev));
-  $('#link').onclick = () => go({ name: 'link', form: true });
-  $('#share').onclick = () => go({ name: 'share', form: true });
-  $('#change').onclick = forgetProject;
+  };
+
+  app.innerHTML = `${top('Mis móviles')}
+    ${own ? `<div class="card">
+      <p class="warn">Hay una versión nueva de esta app del cuidador: ${esc(own.versionName)}</p>
+      ${own.notes ? `<p class="hint">${esc(own.notes)}</p>` : ''}
+      <button class="btn green" id="ownupd">Actualizar esta app</button>
+    </div>` : ''}
+    ${devices.length ? `<div class="summary">
+        <div><b>${devices.length}</b><span>${devices.length === 1 ? 'móvil' : 'móviles'}</span></div>
+        <div class="${attention ? 'att' : ''}"><b>${attention}</b><span>con avisos</span></div>
+        <div class="${upd.length ? 'att' : ''}"><b>${upd.length}</b><span>por actualizar</span></div>
+      </div>` : ''}
+    ${upd.length ? `<div class="card">
+      <p class="warn">${upd.length === 1 ? `El móvil de ${esc(deviceName(upd[0]))} tiene` : `${upd.length} móviles tienen`} una versión nueva de LlamaditApp.</p>
+      <button class="btn green" id="updall">${upd.length === 1 ? 'Actualizarlo' : `Actualizar los ${upd.length}`}</button>
+    </div>` : ''}
+    ${devices.length ? withAlerts.map(card).join('')
+      : `<div class="card"><p class="hint">${loading ? 'Conectando…' : 'Todavía no has vinculado ningún móvil.'}</p></div>`}
+    <button class="btn primary" id="link">${svg('plus', 'class="ico"')}Añadir un móvil</button>
+    ${devices.length ? `<div class="row2">
+      <button class="btn" id="edit">${S.editList ? 'Terminar' : 'Quitar móviles'}</button>
+      <button class="btn" id="checkall">Buscar actualizaciones</button>
+    </div>` : ''}
+    <div class="label">${families === 1 ? 'Familia (proyecto de Firebase)' : 'Familias (proyectos de Firebase)'}</div>
+    ${projects.map(c => {
+      const p = P[c.projectId];
+      const n = p.devices.length;
+      return `<div class="card fam">
+        <div class="fam-head"><b>${esc(c.projectId)}</b><span class="hint">${p.error ? '' : `${n} ${n === 1 ? 'móvil' : 'móviles'}`}</span></div>
+        ${p.error ? `<p class="warn">No se puede conectar: ${esc(p.error)}. Comprueba el acceso anónimo y los datos del proyecto (<a href="${GUIDE_URL}" target="_blank" rel="noopener">guía</a>).</p>` : ''}
+        <div class="row2">
+          <button class="btn" data-share="${esc(c.projectId)}">Invitar a otro cuidador</button>
+          <button class="btn" data-forget="${esc(c.projectId)}">Quitar</button>
+        </div>
+      </div>`;
+    }).join('')}
+    <button class="btn" id="addfam">Añadir otra familia</button>
+    ${window.LlamaditApp?.appVersion ? `<p class="hint center">App del cuidador ${esc(window.LlamaditApp.appVersion())} · <a href="#" id="owncheck">buscar actualizaciones</a></p>` : ''}`;
+
+  app.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => {
+    const [pid, id] = b.dataset.dev.split('/');
+    S.editList = false;
+    openDevice(pid, id);
+    render(true);
+    scrollTo(0, 0);
+  });
+  app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => removeDevice(...b.dataset.del.split('/')));
+  app.querySelectorAll('[data-share]').forEach(b => b.onclick = () => go({ name: 'share', form: true, pid: b.dataset.share }));
+  app.querySelectorAll('[data-forget]').forEach(b => b.onclick = () => forgetProject(b.dataset.forget));
+  $('#link').onclick = () => go({ name: 'link', form: true, pid: projects.length === 1 ? projects[0].projectId : null });
+  $('#addfam').onclick = () => { S.view = { name: 'setup' }; viewSetup(); };
+  $('#edit')?.addEventListener('click', () => { S.editList = !S.editList; render(true); });
+  $('#updall')?.addEventListener('click', updateAll);
+  $('#checkall')?.addEventListener('click', checkAll);
+  $('#ownupd')?.addEventListener('click', () => window.LlamaditApp.installAppUpdate());
+  $('#owncheck')?.addEventListener('click', e => { e.preventDefault(); window.LlamaditApp.checkAppUpdate(); });
+}
+
+/** Deja de cuidar un móvil (se quita de la lista; para volver, vincularlo otra vez). */
+async function removeDevice(pid, id) {
+  const p = P[pid];
+  const d = p?.devices.find(x => x.id === id);
+  if (!d || !confirm(`¿Quitar el móvil de ${deviceName(d)} de tu lista? Dejarás de gestionarlo; para volver habrá que vincularlo otra vez con un código QR. El móvil sigue funcionando igual.`)) return;
+  try {
+    await updateDoc(doc(p.db, 'devices', id), { caregivers: arrayRemove(p.uid), ['caregiverNames.' + p.uid]: deleteField() });
+    if (S.cur?.pid === pid && S.cur?.id === id) closeDevice();
+    toast('Móvil quitado de tu lista');
+  } catch (e) {
+    toast('No se ha podido quitar: ' + (e.code || e.message), 6000);
+  }
+}
+
+/** Instala la versión nueva en todos los móviles que la tienen esperando. */
+function updateAll() {
+  const list = updatable();
+  if (!list.length) return;
+  const names = list.map(deviceName).join(', ');
+  if (!confirm(`¿Actualizar LlamaditApp en ${list.length === 1 ? 'el móvil de ' + names : 'estos móviles: ' + names}? Se cerrará un momento y volverá a abrirse sola. Si alguno está en una llamada, esperará a que cuelgue.`)) return;
+  toast(`Enviado a ${list.length} ${list.length === 1 ? 'móvil' : 'móviles'}…`, 0);
+  Promise.allSettled(list.map(d => sendTo(d.pid, d.id, 'installUpdate', {}, { quiet: true, timeout: 40000 })))
+    .then(r => {
+      const ok = r.filter(x => x.status === 'fulfilled').length;
+      toast(ok === list.length ? 'Actualizando ✓ Verás el progreso en cada móvil.' : `Actualizando ${ok} de ${list.length}. Los demás lo harán en cuanto tengan conexión.`, 6000);
+    });
+}
+
+/** Pide a todos los móviles que miren ahora si hay una versión nueva. */
+function checkAll() {
+  const list = allDevices();
+  toast('Buscando actualizaciones…', 0);
+  Promise.allSettled(list.map(d => sendTo(d.pid, d.id, 'checkUpdate', {}, { quiet: true, timeout: 40000 })))
+    .then(r => {
+      const found = r.filter(x => x.status === 'fulfilled' && x.value?.available).length;
+      toast(found ? `${found} ${found === 1 ? 'móvil tiene' : 'móviles tienen'} una versión nueva` : 'Todos tienen la última versión', 5000);
+    });
+}
+
+/** Cambiar de móvil sin volver a la portada (solo si cuida más de uno). */
+function deviceSwitcher() {
+  const devices = allDevices();
+  if (devices.length < 2) return '';
+  return `<div class="switcher">${devices.map(d => {
+    const on = S.cur?.pid === d.pid && S.cur?.id === d.id;
+    const alerts = deviceAlerts(d, P[d.pid].last[d.id]);
+    const k = alerts.some(x => x[1] === 'bad') ? 'lvl-bad' : alerts.length ? 'lvl-warn' : '';
+    return `<button class="chip ${on ? 'on' : ''} ${k}" data-sw="${esc(d.pid)}/${esc(d.id)}">${esc(deviceName(d))}</button>`;
+  }).join('')}</div>`;
+}
+
+function bindSwitcher() {
+  app.querySelectorAll('[data-sw]').forEach(b => b.onclick = () => {
+    const [pid, id] = b.dataset.sw.split('/');
+    if (S.cur?.pid === pid && S.cur?.id === id) return;
+    openDevice(pid, id);
+    render(true);
+    scrollTo(0, 0);
+  });
 }
 
 /** Código QR (SVG) de un texto, con la librería qrcode-generator. */
@@ -462,8 +704,15 @@ function viewLink() {
   const v = S.view;
   v.form = true;
   clearInterval(S.linkTimer);
-  const backTo = S.deviceId ? 'device' : 'home';
-  app.innerHTML = `${top('Vincular un móvil', backTo)}
+  const backTo = S.cur ? 'device' : 'home';
+  if (!v.pid && projects.length === 1) v.pid = projects[0].projectId;
+  const p = P[v.pid];
+  app.innerHTML = `${top('Añadir un móvil', backTo)}
+    ${projects.length > 1 ? `<div class="card">
+      <p class="hint">¿De qué familia es el móvil? Los móviles de la misma familia van en su mismo proyecto.</p>
+      ${projects.map(c => `<label class="radio-row"><input type="radio" name="fam" value="${esc(c.projectId)}" ${c.projectId === v.pid ? 'checked' : ''}>${esc(c.projectId)}</label>`).join('')}
+      <button class="btn" id="newfam">Es de otra familia</button>
+    </div>` : `<div class="card"><p class="hint">Se añadirá a la familia <b>${esc(projects[0].projectId)}</b>. Si es de otra familia, <a href="#" id="newfam">añade antes su proyecto</a>.</p></div>`}
     <div class="card">
       <label class="field">Tu nombre (lo verá en el móvil de la persona)<input id="me" type="text" maxlength="40" value="${esc(localStorage.getItem('me') || '')}"></label>
       <button class="btn primary" id="go">Crear el código QR</button>
@@ -471,7 +720,16 @@ function viewLink() {
     </div>
     <div id="qr"></div>`;
   app.querySelector('[data-go]').onclick = () => { clearInterval(S.linkTimer); go({ name: backTo }); };
+  app.querySelectorAll('[name=fam]').forEach(r => r.onchange = () => { v.pid = r.value; clearInterval(S.linkTimer); $('#qr').innerHTML = ''; });
+  $('#newfam').onclick = e => { e.preventDefault(); clearInterval(S.linkTimer); S.view = { name: 'setup' }; viewSetup(); };
   $('#go').onclick = async () => {
+    const p = P[v.pid];
+    if (!p) {
+      $('#err').textContent = 'Elige primero de qué familia es el móvil.';
+      $('#err').hidden = false;
+      return;
+    }
+    const pid = p.pid;
     const name = $('#me').value.trim();
     localStorage.setItem('me', name);
     $('#go').disabled = true;
@@ -479,14 +737,14 @@ function viewLink() {
     const token = randomToken();
     const expires = Date.now() + INVITE_MINUTES * 60000;
     try {
-      await setDoc(doc(db, 'invites', token), { caregiver: S.uid, name, expires: Timestamp.fromMillis(expires) });
+      await setDoc(doc(p.db, 'invites', token), { caregiver: p.uid, name, expires: Timestamp.fromMillis(expires) });
     } catch (e) {
       $('#err').textContent = 'No se ha podido crear el código: ' + (e.code || e.message) + '. Comprueba la conexión y las reglas del proyecto (guía).';
       $('#err').hidden = false;
       $('#go').disabled = false;
       return;
     }
-    const payload = 'LLAMADITAPP:' + JSON.stringify({ p: config.projectId, k: config.apiKey, a: config.appId, i: token });
+    const payload = 'LLAMADITAPP:' + JSON.stringify({ p: p.config.projectId, k: p.config.apiKey, a: p.config.appId, i: token });
     $('#qr').innerHTML = `<div class="card qr-card">
         <div class="qr">${qrSvg(payload)}</div>
         <p class="hint" id="left"></p>
@@ -501,7 +759,7 @@ function viewLink() {
       // Cada 3 s: si el móvil ya ha usado la invitación, se vuelve a pedir la lista de móviles
       // (la escucha puede haberse dormido, por ejemplo con la app en segundo plano).
       if (++polls % 3 === 0) {
-        getDoc(doc(db, 'invites', token)).then(d => { if (!d.exists() && S.view.name === 'link') listenDevices(); }).catch(() => {});
+        getDoc(doc(p.db, 'invites', token)).then(d => { if (!d.exists() && S.view.name === 'link' && v.pid === pid) listenDevices(p); }).catch(() => {});
       }
       const s = Math.max(0, Math.round((expires - Date.now()) / 1000));
       const left = $('#left');
@@ -524,11 +782,13 @@ function viewShare() {
   // Con la web publicada, un enlace que basta con abrir (y su QR). En la app del cuidador y en
   // la web local la dirección no le sirve a nadie más: se comparte un texto para pegar.
   const published = !window.LlamaditApp && !/^(localhost|127\.|\[::1\])/.test(location.hostname);
-  const link = inviteLink(config);
+  const p = P[S.view.pid || S.cur?.pid] || P[projects[0].projectId];
+  const link = inviteLink(p.config);
   const code = link.slice(link.indexOf('proyecto='));
   const message = published ? link
     : 'Invitación a la gestión a distancia de LlamaditApp. Pega este texto en «Datos del proyecto» de la app o la web del cuidador:\n' + code;
   app.innerHTML = `${top('Invitar a otro cuidador', S.view.back || 'home')}
+    ${projects.length > 1 ? `<div class="card"><p class="hint">Familia: <b>${esc(p.pid)}</b></p></div>` : ''}
     <div class="card">
       <p class="hint">${published
         ? 'Manda este enlace a la otra persona que cuida (por WhatsApp, por correo…) o que escanee el código con la cámara de su móvil. Si usa la app del cuidador o la web en su ordenador, lo pega en <b>Datos del proyecto</b>.'
@@ -584,7 +844,8 @@ function viewDevice() {
     const f = EVENTS[e.type];
     return f ? `<div class="event ${e.type === 'sos' ? 'sos' : ''}"><span class="when">${esc(when(e.at?.toDate?.()))}</span><span class="what">${esc(f(e))}</span></div>` : '';
   }).join('');
-  app.innerHTML = `${top(s.name || 'Sin nombre', S.devices.length > 1 ? 'home' : '')}
+  app.innerHTML = `${top(s.name || 'Sin nombre', 'home')}
+    ${deviceSwitcher()}
     <div class="status">
       <div class="row">
         <span><span class="dot" style="background:${online ? '#69F0AE' : '#FFD54F'}"></span>${online ? 'Conectado' : 'Sin conexión'} · ${ago(seen)}</span>
@@ -615,7 +876,8 @@ function viewDevice() {
         <span class="text"><span class="title">${esc(title)}</span><span class="sub ${warn ? 'warn' : ''}">${esc(sub)}</span></span>${svg('chev', 'class="chev"')}
       </button>`).join('')}`;
   bind();
-  if (S.devices.length > 1) app.querySelector('.top [data-go]').onclick = () => { closeDevice(); go({ name: 'home' }); };
+  app.querySelector('.top [data-go]').onclick = () => { closeDevice(); go({ name: 'home' }); };
+  bindSwitcher();
   $('#where').onclick = () => go({ name: 'where' });
   $('#updnow')?.addEventListener('click', installUpdate);
   if (paused) $('#kioskon').onclick = () => {
@@ -1161,7 +1423,7 @@ function viewUpdate() {
     <div class="card">
       <p><b>App del cuidador ${esc(native)}</b></p>
       <button class="btn" id="appcheck">Buscar actualizaciones de esta app</button>
-      <p class="hint">Android te pedirá que confirmes la instalación.</p>
+      <p class="hint">La app mira sola si hay una versión nueva y te avisa. La primera vez Android te pedirá que confirmes la instalación; después ya no.</p>
     </div>` : ''}`;
   bind();
   $('#install')?.addEventListener('click', installUpdate);
@@ -1192,30 +1454,32 @@ function viewSettings() {
       <button class="btn" id="savenm">Guardar el nombre</button>
     </div>
     <div class="label">Cuidadores vinculados</div>
-    <div class="card">${(S.device.caregivers || []).map(u => `<div>${esc(names[u] || 'Sin nombre')}${u === S.uid ? ' <span class="ok">(tú)</span>' : ''}</div>`).join('')}
+    <div class="card">${(S.device.caregivers || []).map(u => `<div>${esc(names[u] || 'Sin nombre')}${u === cur().uid ? ' <span class="ok">(tú)</span>' : ''}</div>`).join('')}
     </div>
     <div class="label">Proyecto de la familia</div>
     <div class="card">
-      <p class="hint">Proyecto de Firebase: <b>${esc(config.projectId)}</b></p>
+      <p class="hint">Proyecto de Firebase: <b>${esc(cur().pid)}</b></p>
       <button class="btn" id="share">Invitar a otro cuidador</button>
-      <button class="btn" id="link">Vincular otro móvil</button>
+      <button class="btn" id="link">Añadir otro móvil de esta familia</button>
     </div>
-    <button class="btn danger" id="unlink">Desvincular este móvil</button>`;
+    <button class="btn danger" id="unlink">Quitar este móvil de mi lista</button>`;
   bind();
-  $('#share').onclick = () => go({ name: 'share', form: true, back: 'settings' });
-  $('#link').onclick = () => go({ name: 'link', form: true });
+  $('#share').onclick = () => go({ name: 'share', form: true, back: 'settings', pid: cur().pid });
+  $('#link').onclick = () => go({ name: 'link', form: true, pid: cur().pid });
   $('#savenm').onclick = () => send('setName', { name: $('#nm').value }).catch(() => {});
   $('#unlink').onclick = async () => {
-    if (!confirm('¿Dejar de gestionar este móvil? Para volver habrá que vincularlo otra vez con un código QR.')) return;
-    await updateDoc(doc(db, 'devices', S.deviceId), { caregivers: arrayRemove(S.uid), ['caregiverNames.' + S.uid]: deleteField() });
-    closeDevice();
-    go({ name: 'home' });
+    const { pid, id } = S.cur;
+    await removeDevice(pid, id);
+    if (!S.cur) go({ name: 'home' });
   };
 }
 
 // Instalar como app (pantalla de inicio).
 // (No en la app del cuidador, que ya lleva la web dentro: window.LlamaditApp.)
 if ('serviceWorker' in navigator && !window.LlamaditApp) navigator.serviceWorker.register('sw.js').catch(() => {});
+
+// La app del cuidador avisa cuando sabe que hay (o deja de haber) una versión nueva de sí misma.
+window.onAppUpdate = () => { if (S.view.name === 'home') render(true); };
 
 // Botón Atrás de Android en la app del cuidador: pulsa la flecha de la pantalla, si la hay.
 // Devuelve false en la primera pantalla (entonces la app se cierra).

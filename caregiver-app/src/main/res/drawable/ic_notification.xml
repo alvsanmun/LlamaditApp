@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icono de la notificación de versión nueva (flecha de descarga en un círculo). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M12,2A10,10 0,1 1,12 22A10,10 0,1 1,12 2ZM11,6.5V13.6L8.2,10.8L6.8,12.2L12,17.4L17.2,12.2L15.8,10.8L13,13.6V6.5Z" />
+</vector>

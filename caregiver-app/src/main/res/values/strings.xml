@@ -16,5 +16,7 @@
     <string name="app_update_latest">You have the latest version.</string>
     <string name="app_update_checking">Checking for updates…</string>
     <string name="app_update_busy">The new version is already downloading…</string>
+    <string name="app_update_channel">New versions of the caregiver app</string>
+    <string name="app_update_notification">Version %1$s is available. Tap to update.</string>
     <string name="app_update_not_configured">This version does not have internet updates.</string>
 </resources>

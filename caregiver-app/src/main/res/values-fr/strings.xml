@@ -15,5 +15,7 @@
     <string name="app_update_latest">Vous avez la dernière version.</string>
     <string name="app_update_checking">Recherche de mises à jour…</string>
     <string name="app_update_busy">La nouvelle version est déjà en cours de téléchargement…</string>
+    <string name="app_update_channel">Nouvelles versions de l\'app de l\'aidant</string>
+    <string name="app_update_notification">La version %1$s est disponible. Touchez pour mettre à jour.</string>
     <string name="app_update_not_configured">Cette version n\'a pas de mises à jour par internet.</string>
 </resources>

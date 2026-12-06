@@ -15,5 +15,7 @@
     <string name="app_update_latest">Tens l\'última versió.</string>
     <string name="app_update_checking">S\'estan cercant actualitzacions…</string>
     <string name="app_update_busy">Ja s\'està baixant la versió nova…</string>
+    <string name="app_update_channel">Versions noves de l\'app del cuidador</string>
+    <string name="app_update_notification">Ja està disponible la versió %1$s. Toca per actualitzar.</string>
     <string name="app_update_not_configured">Aquesta versió no té actualitzacions per internet.</string>
 </resources>

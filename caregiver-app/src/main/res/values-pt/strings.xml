@@ -15,5 +15,7 @@
     <string name="app_update_latest">Tem a versão mais recente.</string>
     <string name="app_update_checking">A procurar atualizações…</string>
     <string name="app_update_busy">A nova versão já está a ser transferida…</string>
+    <string name="app_update_channel">Novas versões da app do cuidador</string>
+    <string name="app_update_notification">A versão %1$s já está disponível. Toque para atualizar.</string>
     <string name="app_update_not_configured">Esta versão não tem atualizações pela internet.</string>
 </resources>

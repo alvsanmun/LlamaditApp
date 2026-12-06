@@ -235,3 +235,51 @@ textarea:focus { outline: 2px solid var(--accent); border-color: var(--accent); 
 .pill-box .ans { position: absolute; right: -6px; top: -6px; width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-size: 14px; }
 .pill-box .ans.y { background: var(--green); }
 .pill-box .ans.n2 { background: #E65100; }
+
+/* Portada: resumen de todos los móviles. */
+.summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+.summary div { background: var(--card); border-radius: 14px; padding: 10px 6px; text-align: center; box-shadow: 0 1px 2px rgba(0,0,0,.12); }
+.summary b { display: block; font-size: 26px; font-weight: 900; line-height: 1.1; }
+.summary span { font-size: 13px; color: var(--muted); }
+.summary .att b { color: var(--warn); }
+.dev-card {
+  display: flex; align-items: center; gap: 8px; background: var(--card); border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.12); margin-bottom: 10px; padding-right: 10px;
+  border-left: 6px solid var(--green);
+}
+.dev-card.lvl-warn { border-left-color: #F9A825; }
+.dev-card.lvl-bad { border-left-color: var(--red); }
+.dev-main {
+  flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 14px 4px 14px 12px;
+  background: none; border: 0; text-align: left; font: inherit; color: inherit; cursor: pointer;
+}
+.av {
+  flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; font-size: 24px; font-weight: 900;
+}
+.dev-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; align-items: flex-start; }
+.dev-name { font-size: 19px; font-weight: 900; overflow-wrap: anywhere; }
+.dev-sub, .dev-fam { font-size: 14px; color: var(--muted); }
+.dev-sub .dot { margin-right: 6px; }
+.dev-alert { font-size: 13px; font-weight: 800; border-radius: 6px; padding: 2px 8px; }
+.dev-alert.warn { background: #FFF3E0; color: #8A4B00; }
+.dev-alert.bad { background: #FFEBEE; color: var(--red); }
+.dev-ok { font-size: 13px; font-weight: 800; color: var(--green); }
+.btn.small { width: auto; flex: none; min-height: 40px; padding: 8px 12px; font-size: 15px; margin: 0; }
+.btn .ico { width: 20px; height: 20px; vertical-align: -4px; margin-right: 6px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.row2 .btn { margin: 0; }
+.fam-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; overflow-wrap: anywhere; }
+.center { text-align: center; margin-top: 18px; }
+
+/* Selector para cambiar de móvil. */
+.switcher { display: flex; gap: 8px; overflow-x: auto; margin: -4px -16px 12px; padding: 2px 16px 6px; scrollbar-width: none; }
+.switcher::-webkit-scrollbar { display: none; }
+.chip {
+  flex: none; border: 2px solid var(--border); background: var(--card); color: var(--ink);
+  border-radius: 999px; padding: 8px 14px; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.chip.lvl-warn { border-color: #F9A825; }
+.chip.lvl-bad { border-color: var(--red); color: var(--red); }
+.chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+#app > .btn, #app > .row2 { margin-bottom: 10px; }
