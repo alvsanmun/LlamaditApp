@@ -101,4 +101,11 @@ El emulador ve el ordenador en `10.0.2.2`. Las versiones de depuración aceptan 
 
 Instala esa versión, vuelve a ejecutar el script con un número mayor
 (`-VersionCode 99 -VersionName 9.9-prueba -VersionCodeCuidador 99 -VersionNameCuidador 9.9-prueba`)
-y sirve la carpeta: `python -m http.server 8080 --directory actualizaciones\salida`.
+y sirve la carpeta con el servidor de pruebas: `python actualizaciones\servidor_pruebas.py`.
+No uses `python -m http.server`: cierra la conexión al terminar y, con la red del emulador en
+Windows, los últimos bytes del APK no siempre llegan (el móvil diría "Descarga cortada").
+El de pruebas se comporta como nginx (conexión persistente y descargas por partes).
+
+Las descargas se reanudan solas si la conexión se corta (hasta 6 intentos, con la cabecera
+`Range` si el servidor la admite, como nginx). Antes de instalar, el móvil vuelve a leer
+`version.json`, así que si se vuelve a publicar un APK con el mismo número, usa el nuevo.

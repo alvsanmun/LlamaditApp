@@ -14,5 +14,6 @@
     <string name="app_update_bad_file">El archivo descargado no es correcto.</string>
     <string name="app_update_latest">Tienes la última versión.</string>
     <string name="app_update_checking">Buscando actualizaciones…</string>
+    <string name="app_update_busy">Ya se está descargando la versión nueva…</string>
     <string name="app_update_not_configured">Esta versión no tiene actualizaciones por internet.</string>
 </resources>

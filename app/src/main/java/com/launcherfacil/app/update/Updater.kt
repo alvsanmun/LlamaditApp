@@ -68,6 +68,8 @@ object Updater {
     private const val KEY_ERROR = "error"
     private const val CHECK_EVERY_MS = 24 * 60 * 60_000L
     private const val TIMEOUT_MS = 30_000
+    /** Intentos de descarga si se corta la conexión. */
+    private const val DOWNLOAD_TRIES = 6
     /** Si hay una llamada, se espera a que termine (como mucho, este tiempo). */
     private const val MAX_CALL_WAIT_MS = 3 * 60 * 60_000L
 
@@ -141,7 +143,8 @@ object Updater {
         if (current is State.Downloading || current is State.Installing) return current
         set(app, State.Checking)
         val result = try {
-            val release = fetchRelease()
+            // La red, fuera del hilo principal (si no, NetworkOnMainThreadException).
+            val release = withContext(Dispatchers.IO) { fetchRelease() }
             prefs(app).edit {
                 putLong(KEY_CHECKED, System.currentTimeMillis())
                 putString(KEY_RELEASE, release?.toJson()?.toString())
@@ -162,11 +165,12 @@ object Updater {
      */
     suspend fun startInstall(context: Context): Boolean {
         val app = context.applicationContext
-        when (val s = _state.value) {
+        when (_state.value) {
             is State.Downloading, is State.Installing -> return true
-            is State.Available -> scope.launch { install(app, s.release) }.let { return true }
             else -> Unit
         }
+        // Siempre con los datos de ahora del servidor: los guardados pueden ser de un APK
+        // que ya se ha vuelto a publicar (otra huella u otro tamaño).
         val checked = check(app)
         if (checked !is State.Available) return false
         scope.launch { install(app, checked.release) }
@@ -213,41 +217,72 @@ object Updater {
         }
     }
 
+    /**
+     * Descarga el APK dentro de la sesión de instalación. Con datos móviles la conexión se
+     * corta a menudo: si pasa, se vuelve a conectar y se sigue donde iba (cabecera Range; si
+     * el servidor no la admite, se saltan los bytes que ya se tenían), hasta [DOWNLOAD_TRIES].
+     */
     private fun download(release: Release, session: PackageInstaller.Session, onProgress: (Int) -> Unit) {
-        val connection = (URL(release.url).openConnection() as HttpURLConnection).apply {
-            connectTimeout = TIMEOUT_MS
-            readTimeout = TIMEOUT_MS
-            instanceFollowRedirects = true
-        }
-        try {
-            check(connection.responseCode == 200) { "El servidor responde ${connection.responseCode}" }
-            val total = release.size.takeIf { it > 0 } ?: connection.contentLengthLong
-            val digest = MessageDigest.getInstance("SHA-256")
-            var done = 0L
-            var lastPercent = -1
-            connection.inputStream.use { input ->
-                session.openWrite("update.apk", 0, if (total > 0) total else -1).use { output ->
-                    val buffer = ByteArray(64 * 1024)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        output.write(buffer, 0, n)
-                        digest.update(buffer, 0, n)
-                        done += n
-                        val percent = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
-                        if (percent != lastPercent) {
-                            lastPercent = percent
-                            onProgress(percent)
+        val digest = MessageDigest.getInstance("SHA-256")
+        var done = 0L
+        var total = release.size
+        var lastPercent = -1
+        var tries = 0
+        val buffer = ByteArray(64 * 1024)
+        while (true) {
+            val connection = (URL(release.url).openConnection() as HttpURLConnection).apply {
+                connectTimeout = TIMEOUT_MS
+                readTimeout = TIMEOUT_MS
+                instanceFollowRedirects = true
+                if (done > 0) setRequestProperty("Range", "bytes=$done-")
+            }
+            try {
+                val code = connection.responseCode
+                check(code == 200 || code == 206) { "El servidor responde $code" }
+                if (total <= 0) total = connection.contentLengthLong
+                // El archivo del servidor no es el que dice version.json: no tiene arreglo reintentando.
+                if (code == 200 && release.size > 0 && connection.contentLengthLong > 0 && connection.contentLengthLong != release.size) {
+                    throw IllegalStateException("El APK del servidor no coincide con version.json (tamaño distinto)")
+                }
+                connection.inputStream.use { input ->
+                    // Sin Range (200), el servidor manda el archivo entero: se salta lo que ya está.
+                    if (code == 200 && done > 0) {
+                        var skip = done
+                        while (skip > 0) {
+                            val n = input.read(buffer, 0, minOf(buffer.size.toLong(), skip).toInt())
+                            check(n >= 0) { "Descarga cortada" }
+                            skip -= n
                         }
                     }
-                    session.fsync(output)
+                    session.openWrite("update.apk", done, if (total > 0) total - done else -1).use { output ->
+                        while (true) {
+                            val n = input.read(buffer)
+                            if (n < 0) break
+                            output.write(buffer, 0, n)
+                            digest.update(buffer, 0, n)
+                            done += n
+                            val percent = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
+                            if (percent != lastPercent) {
+                                lastPercent = percent
+                                onProgress(percent)
+                            }
+                        }
+                        session.fsync(output)
+                    }
                 }
+                if (total > 0 && done < total) throw java.io.IOException("Descarga incompleta")
+                break
+            } catch (e: java.io.IOException) {
+                tries++
+                Log.w(TAG, "Descarga cortada en $done de $total bytes (intento $tries): ${e.message}")
+                if (tries >= DOWNLOAD_TRIES) throw java.io.IOException("Descarga cortada en $done de $total bytes: ${e.message}", e)
+                Thread.sleep(3_000L * tries)
+            } finally {
+                connection.disconnect()
             }
-            val hash = digest.digest().joinToString("") { "%02x".format(it) }
-            check(hash.equals(release.sha256, ignoreCase = true)) { "La descarga no coincide (huella distinta)" }
-        } finally {
-            connection.disconnect()
         }
+        val hash = digest.digest().joinToString("") { "%02x".format(it) }
+        check(hash.equals(release.sha256, ignoreCase = true)) { "La descarga no coincide (huella distinta)" }
     }
 
     /** Resultado de Android al instalar (UpdateResultReceiver). */

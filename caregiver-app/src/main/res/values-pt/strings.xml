@@ -14,5 +14,6 @@
     <string name="app_update_bad_file">O ficheiro transferido não está correto.</string>
     <string name="app_update_latest">Tem a versão mais recente.</string>
     <string name="app_update_checking">A procurar atualizações…</string>
+    <string name="app_update_busy">A nova versão já está a ser transferida…</string>
     <string name="app_update_not_configured">Esta versão não tem atualizações pela internet.</string>
 </resources>

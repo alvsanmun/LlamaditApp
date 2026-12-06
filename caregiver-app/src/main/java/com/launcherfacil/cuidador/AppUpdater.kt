@@ -69,6 +69,13 @@ object AppUpdater {
     @Volatile private var busy = false
     /** Versión que se quería instalar cuando se fue a dar el permiso de instalar apps. */
     private var pendingAfterPermission: Release? = null
+    /**
+     * Confirmación de Android ("¿Quieres actualizar esta app?") que no se pudo enseñar porque
+     * la app estaba en segundo plano (Android no deja abrir pantallas desde ahí): sale al volver.
+     */
+    @Volatile private var pendingConfirm: Intent? = null
+    /** La pantalla de la app, mientras está a la vista (entre onResume y onPause). */
+    @Volatile private var visible: java.lang.ref.WeakReference<Activity>? = null
 
     val isConfigured get() = BuildConfig.UPDATE_URL.isNotBlank()
 
@@ -102,6 +109,16 @@ object AppUpdater {
             toast(activity, activity.getString(R.string.app_update_not_configured))
             return
         }
+        // Ya hay una descarga o una instalación en marcha.
+        if (busy) {
+            pendingConfirm?.let {
+                pendingConfirm = null
+                showConfirm(activity, it)
+                return
+            }
+            toast(activity, activity.getString(R.string.app_update_busy))
+            return
+        }
         toast(activity, activity.getString(R.string.app_update_checking))
         fetchAsync(activity) { release, error ->
             when {
@@ -112,11 +129,35 @@ object AppUpdater {
         }
     }
 
-    /** Al volver de los ajustes del permiso "Instalar aplicaciones desconocidas". */
+    /**
+     * Al volver a la app: la confirmación pendiente de Android, o seguir tras dar el permiso
+     * "Instalar aplicaciones desconocidas".
+     */
     fun onResume(activity: Activity) {
+        visible = java.lang.ref.WeakReference(activity)
+        pendingConfirm?.let {
+            pendingConfirm = null
+            showConfirm(activity, it)
+            return
+        }
         val release = pendingAfterPermission ?: return
         pendingAfterPermission = null
         if (activity.packageManager.canRequestPackageInstalls()) download(activity, release)
+    }
+
+    /**
+     * Abre la confirmación encima de la app (en su misma tarea y cuando ya está a la vista:
+     * en una tarea aparte se quedaba detrás al volver a la app).
+     */
+    private fun showConfirm(activity: Activity, confirm: Intent) {
+        confirm.flags = confirm.flags and Intent.FLAG_ACTIVITY_NEW_TASK.inv()
+        activity.window.decorView.post {
+            runCatching { activity.startActivity(confirm) }.onFailure { busy = false }
+        }
+    }
+
+    fun onPause() {
+        visible = null
     }
 
     private fun fetchAsync(activity: Activity, done: (Release?, String?) -> Unit) {
@@ -265,7 +306,10 @@ object AppUpdater {
                     busy = false
                     return
                 }
-                context.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                // Encima de la app (si se sale y se vuelve, sigue ahí). Desde segundo plano
+                // Android no la abriría: se guarda para cuando vuelva.
+                val activity = visible?.get()
+                if (activity != null) main.post { showConfirm(activity, confirm) } else pendingConfirm = confirm
             }
             // Si sale bien, Android cierra la app para sustituirla: no llega a verse nada.
             PackageInstaller.STATUS_SUCCESS -> busy = false

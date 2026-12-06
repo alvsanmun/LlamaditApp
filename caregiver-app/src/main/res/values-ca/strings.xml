@@ -14,5 +14,6 @@
     <string name="app_update_bad_file">El fitxer baixat no és correcte.</string>
     <string name="app_update_latest">Tens l\'última versió.</string>
     <string name="app_update_checking">S\'estan cercant actualitzacions…</string>
+    <string name="app_update_busy">Ja s\'està baixant la versió nova…</string>
     <string name="app_update_not_configured">Aquesta versió no té actualitzacions per internet.</string>
 </resources>

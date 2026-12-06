@@ -14,5 +14,6 @@
     <string name="app_update_bad_file">Deskargatutako fitxategia ez da zuzena.</string>
     <string name="app_update_latest">Azken bertsioa duzu.</string>
     <string name="app_update_checking">Eguneratzeak bilatzen…</string>
+    <string name="app_update_busy">Bertsio berria deskargatzen ari da jada…</string>
     <string name="app_update_not_configured">Bertsio honek ez du interneteko eguneratzerik.</string>
 </resources>

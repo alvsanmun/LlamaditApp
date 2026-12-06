@@ -183,6 +183,11 @@ class MainActivity : ComponentActivity() {
         AppUpdater.onResume(this)
     }
 
+    override fun onPause() {
+        super.onPause()
+        AppUpdater.onPause()
+    }
+
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         web.saveState(outState)
