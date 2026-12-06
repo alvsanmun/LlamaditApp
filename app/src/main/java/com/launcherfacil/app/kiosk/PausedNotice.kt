@@ -82,6 +82,11 @@ class BootReceiver : BroadcastReceiver() {
         PillAlarms.schedule(context)
         if (intent.action == Intent.ACTION_TIME_CHANGED || intent.action == Intent.ACTION_TIMEZONE_CHANGED) return
         BatteryWatcher.start(context)
+        // Instalado con el código QR y reiniciado antes de aplicar el quiosco.
+        if (SetupWatcher.isPending(context)) {
+            SetupWatcher.finishSetup(context)
+            return
+        }
         if (CaregiverSettings(context).kioskPaused) {
             PausedNotice.show(context)
             Remote.start(context)

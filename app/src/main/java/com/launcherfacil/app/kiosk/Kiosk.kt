@@ -203,6 +203,11 @@ object Kiosk {
     /** Aplica la configuración del quiosco. Es idempotente: se llama en cada arranque. */
     fun configure(context: Context) {
         if (!isDeviceOwner(context)) return
+        // Instalado con el código QR y aún en el asistente de bienvenida: se aplica al acabar.
+        if (!SetupWatcher.isSetupComplete(context)) {
+            SetupWatcher.waitForSetup(context)
+            return
+        }
         val dpm = context.dpm()
         val admin = AdminReceiver.component(context)
         val paused = CaregiverSettings(context).kioskPaused

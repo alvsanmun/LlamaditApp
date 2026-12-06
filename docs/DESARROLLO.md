@@ -91,3 +91,39 @@ adb shell am start -S -n com.launcherfacil.app/.MainActivity --ei debug_interval
 ```
 
 Para probar las videollamadas entrantes de WhatsApp en el **emulador**, donde no hay WhatsApp real, hace falta una app que publique una notificación de llamada con `Notification.CallStyle` y el paquete `com.whatsapp`. Nunca la instales en un móvil con el WhatsApp de verdad: chocaría con él.
+
+## Instalación con código QR (en pruebas)
+
+Android permite instalar una app como Device Owner **sin ordenador**: en la primera pantalla de bienvenida de un móvil recién restablecido se toca 6 veces en la pantalla, se escanea un QR y Android descarga el APK, lo instala y lo hace Device Owner. Funciona desde Android 7 en móviles con los servicios de Google.
+
+- La app lo admite con `kiosk/Provisioning.kt`: las dos pantallas que exige Android 12 o posterior (`GET_PROVISIONING_MODE` y `ADMIN_POLICY_COMPLIANCE`) y `SetupWatcher`, que espera a que acabe el asistente de bienvenida antes de aplicar el quiosco (si no, apagaría el Wi-Fi en mitad de la configuración).
+- El QR se genera con `instalador/qr/generar_qr.py` (`pip install "qrcode[pil]"`). Lleva la huella del certificado de firma, así que vale para cualquier versión firmada con la clave de LlamaditApp. Por defecto apunta a `releases/latest/download/LlamaditApp.apk`: hay que subir en cada versión una copia del APK con ese nombre fijo.
+- Lo que el instalador de Windows hace por adb y el QR no puede hacer: acceso a notificaciones, mostrar sobre otras apps y modificar ajustes del sistema (pantalla siempre en vertical). Los dos primeros tienen botón en el panel del cuidador.
+
+### Cuándo se aplica el quiosco
+
+Android hace a LlamaditApp Device Owner **en mitad del asistente de bienvenida**; el quiosco (que apaga el Wi-Fi y bloquea la pantalla) se aplica al acabar. Lo dispara lo primero que llegue: el aviso de Android de que la instalación ha terminado (`onProfileProvisioningComplete` / `PROVISIONING_SUCCESSFUL`), un observador del ajuste `user_setup_complete`, el arranque del móvil (`BootReceiver`, si se reinicia antes) o, como último recurso, una tarea programada (Android la frena mucho en una app que no se ha abierto nunca).
+
+**Probado en el emulador (2026-12-06), simulando el asistente** con `adb shell settings put secure user_setup_complete 0` y `settings put global device_provisioned 0` antes de `dpm set-device-owner`: durante el "asistente" no se bloquea nada; al poner los dos ajustes a 1, el quiosco se aplica y LlamaditApp se abre sola (también tras reiniciar en mitad). **Falta probar el QR de verdad** en un móvil recién restablecido: la imagen del emulador con Google Play (API 37) no trae el asistente de bienvenida de Google, y el paso de leer el QR solo puede lanzarlo ese asistente (ni adb tiene el permiso `DISPATCH_PROVISIONING_MESSAGE`).
+
+### Probarlo en el emulador
+
+No uses el AVD de trabajo: el QR solo funciona tras un restablecimiento de fábrica. Comprueba antes que la imagen trae el asistente (`adb shell pm list packages | grep setupwizard`): la de API 37 con Google Play no lo trae. Crea uno aparte en Android Studio (imagen **Google Play**, que trae el asistente de Google) con la cámara trasera en **VirtualScene**.
+
+```powershell
+# 1. Compilar y servir el APK desde el PC (el emulador ve el PC como 10.0.2.2)
+$env:JAVA_HOME="$env:USERPROFILE\.jdks\jbr-21.0.11"; .\gradlew.bat :app:assembleDebug
+mkdir qrserve; copy app\build\outputs\apk\debug\app-debug.apk qrserve\LlamaditApp.apk
+python -m http.server 8766 --bind 127.0.0.1 --directory qrserve
+
+# 2. QR que descarga de ese servidor (en otra terminal)
+python instalador\qr\generar_qr.py --url http://10.0.2.2:8766/LlamaditApp.apk --wifi-ssid AndroidWifi --salida qr.png
+
+# 3. Arrancar el AVD de pruebas borrado y con el QR como cartel en la pared de la escena virtual
+& "$env:LOCALAPPDATA\Android\Sdk\emulator\emulator.exe" -avd <AVD_de_pruebas> -wipe-data -no-snapshot -virtualscene-poster wall=$PWD\qr.png
+```
+
+4. En la pantalla de bienvenida, toca 6 veces en un hueco. Cuando se abra la cámara, muévete por la escena (teclas W A S D y el ratón con Alt pulsado) hasta ver el QR en la pared.
+5. Comprueba: se descarga e instala LlamaditApp, el asistente termina y LlamaditApp se abre sola en modo quiosco (`adb shell dpm list-owners` debe mostrar `com.launcherfacil.app`). Si falla, `adb logcat -s Provisioning ManagedProvisioning Kiosk`.
+
+Las versiones debug se firman con la clave final si existe `keystore.properties`, así que la huella por defecto del script vale también para el APK de pruebas.

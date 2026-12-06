@@ -45,6 +45,12 @@ class AdminReceiver : DeviceAdminReceiver() {
      * así que se espera (unos segundos como mucho) a que lo sea.
      */
     override fun onEnabled(context: Context, intent: Intent) {
+        // Instalación por código QR: el asistente de bienvenida aún no ha terminado.
+        // SetupWatcher aplicará el quiosco al acabar.
+        if (!SetupWatcher.isSetupComplete(context)) {
+            SetupWatcher.waitForSetup(context)
+            return
+        }
         val pending = goAsync()
         val handler = Handler(Looper.getMainLooper())
         var waited = 0L
@@ -64,5 +70,14 @@ class AdminReceiver : DeviceAdminReceiver() {
             }
         }
         check()
+    }
+
+    /**
+     * La instalación por código QR ha terminado. Android lo avisa al acabar el asistente
+     * de bienvenida: es el momento de aplicar el quiosco y abrir el launcher.
+     */
+    override fun onProfileProvisioningComplete(context: Context, intent: Intent) {
+        Log.i("Provisioning", "Instalación terminada (aviso de Android)")
+        SetupWatcher.finishSetup(context)
     }
 }
