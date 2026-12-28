@@ -295,8 +295,9 @@ Los ajustes del móvil nuevo se cambian por los de la copia; las personas que ya
 
 ## 7. Actualizaciones
 
-- **Móviles de las personas:** cuando hay una versión nueva de LlamaditApp, la portada lo avisa y aparece **Actualizar los N** para instalarla en todos a la vez (o **Actualizar el móvil** dentro de cada uno). Nunca se actualizan solos: lo decides tú. **Buscar actualizaciones** les pide que miren ahora mismo.
+- **Móviles de las personas:** cuando hay una versión nueva de LlamaditApp, la portada lo avisa y aparece **Actualizar los N** para instalarla en todos a la vez (o **Actualizar el móvil** dentro de cada uno). Nunca se actualizan solos: lo decides tú. **Buscar actualizaciones** les pide que miren ahora mismo. Desde la 1.3 de la app del cuidador, en la tarjeta de cada móvil se ve cómo va en todo momento: **Avisando al móvil → Descargando (con el porcentaje) → Instalando → Actualizado ✓**, o el motivo si algo falla.
 - **La app del cuidador** mira sola si hay una versión nueva al abrirla y cada pocas horas, y te avisa con una **notificación** y en la portada (**Actualizar esta app**). Lo nuevo de la web del cuidador llega con ella. La primera vez Android pide permiso para instalar y una confirmación; desde la segunda (en Android 12 o más nuevo) ya no.
+  - Al instalarla puede salir un aviso de **Google Play Protect** de que la app puede ser dañina: Google puede avisar con apps que no vienen de Play Store y que aún no conoce. Sigue adelante **solo si la actualización la has empezado tú desde la propia app del cuidador**; en ese caso, la app ya ha comprobado que el archivo es el publicado. Si el aviso sale en cualquier otro momento, no instales nada.
 - La primera versión con actualizaciones es la **1.0.4**: si tienes una anterior, instala una vez la nueva a mano (paso 3.1).
 
 ---

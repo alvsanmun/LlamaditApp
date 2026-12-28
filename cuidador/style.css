@@ -316,3 +316,18 @@ textarea:focus { outline: 2px solid var(--accent); border-color: var(--accent); 
 label.field.lang { flex-direction: row; align-items: center; gap: 8px; max-width: 240px; margin: 12px auto; }
 .lang .ico { width: 22px; height: 22px; flex: none; }
 .lang select { margin: 0; flex: 1; }
+
+/* Progreso de una búsqueda o actualización (updateBox) */
+.upd-box { margin: 0 14px 14px; padding: 10px 12px; border-radius: 10px; background: #E3F2FD; color: #0D47A1; font-size: 14px; }
+.card > .upd-box { margin: 0; }
+.upd-box p { margin: 0; display: flex; gap: 10px; align-items: center; }
+.upd-box .hint { margin-top: 6px; }
+.upd-box .progress { margin-top: 8px; }
+.upd-box .btn { margin-top: 8px; }
+.upd-box.ok { background: #E8F5E9; color: #1B5E20; }
+.upd-box.slow { background: #FFF3E0; color: #8A4B00; }
+.upd-box.bad { background: #FFEBEE; color: var(--red); }
+.spin { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 3px solid currentColor; border-right-color: transparent; animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.btn:disabled { opacity: .75; }
+.btn .spin { display: inline-block; vertical-align: -3px; margin-right: 10px; }

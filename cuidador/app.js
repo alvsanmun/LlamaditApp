@@ -264,6 +264,7 @@ const S = {
   editList: false,      // portada en modo "quitar móviles"
   lastLocate: null,
   ringWanted: null,     // true/false: sonar o parar pedido y aún sin confirmar
+  jobs: {},             // "pid/id" → búsqueda o actualización pedida desde aquí (updateJob)
   unsub: []
 };
 
@@ -595,6 +596,9 @@ async function sendTo(pid, id, type, args = {}, { quiet = false, timeout = 25000
   });
 }
 
+/** El móvil abierto, con la misma forma que los de la lista. */
+const curDevice = () => ({ pid: S.cur.pid, id: S.cur.id, data: S.device || {} });
+
 /** Orden al móvil abierto. */
 const send = (type, args, opts) => sendTo(S.cur.pid, S.cur.id, type, args, opts);
 
@@ -668,8 +672,10 @@ function deviceAlerts(d, last) {
     if (n > 0) out.push([n === 1 ? tr`1 toma de pastillas sin hacer en 7 días` : tr`${n} tomas de pastillas sin hacer en 7 días`, 'warn']);
     if ((s.pills.doses || []).some(x => x.low)) out.push([tr`Quedan pocas pastillas`, 'warn']);
   }
-  if (s.update?.status === 'available') out.push([tr`Versión nueva: ${s.update.available?.versionName || ''}`, 'warn']);
-  if (s.update?.status === 'error') out.push([tr`No se ha podido actualizar`, 'warn']);
+  if (!updateJob(d)) {
+    if (s.update?.status === 'available') out.push([tr`Versión nueva: ${s.update.available?.versionName || ''}`, 'warn']);
+    if (s.update?.status === 'error') out.push([tr`No se ha podido actualizar`, 'warn']);
+  }
   return out;
 }
 
@@ -699,7 +705,148 @@ function renameDevice(pid, id) {
 }
 
 /** Móviles con una versión nueva de LlamaditApp esperando a que el cuidador la instale. */
-const updatable = () => allDevices().filter(d => d.data.state?.update?.status === 'available');
+const updatable = () => allDevices().filter(d => newVersion(d) && !updateBusy(d));
+
+/**
+ * La versión nueva que tiene esperando un móvil, o null. Al buscar, el móvil contesta enseguida
+ * pero tarda unos segundos en publicar su estado: vale ya la respuesta, para que el botón de
+ * actualizar salga a la vez que el aviso (al instalar, el móvil vuelve a mirarlo todo).
+ */
+function newVersion(d) {
+  const u = d.data.state?.update || {};
+  if (u.status === 'available') return u.available || {};
+  const found = updateJob(d)?.found;
+  return found ? { versionName: found } : null;
+}
+
+const CHECK_MIN_MS = 1500;
+const JOB_SLOW_MS = 40000;          // sin respuesta: el móvil no tiene conexión
+const JOB_INSTALL_SLOW_MS = 3 * 60000;
+const JOB_DONE_MS = 10 * 60000;     // lo que se queda a la vista el resultado
+
+/**
+ * Cómo va la búsqueda o la actualización de un móvil, para que siempre haya algo escrito desde
+ * que se pulsa el botón hasta que acaba: junta lo que se ha pedido desde aquí (S.jobs) con lo que
+ * va contando el móvil (state.update). null = no hay nada en marcha ni un resultado reciente.
+ * kind: run (en marcha), slow (tarda), ok, bad.
+ */
+function updateJob(d) {
+  const key = aliasKey(d.pid, d.id);
+  const j = S.jobs[key];
+  const s = d.data.state || {};
+  const u = s.update || {};
+  const now = Date.now();
+  const v = u.available?.versionName || j?.target || '';
+  // Un resultado viejo, o que ya no vale porque el móvil ha empezado otra descarga.
+  const working = u.status === 'downloading' || u.status === 'installing';
+  const updated = j?.type === 'install' && j.end?.kind === 'ok';
+  if (j?.end && (now - j.endAt > JOB_DONE_MS || (working && !updated))) { delete S.jobs[key]; return updateJob(d); }
+  // El móvil ya ha publicado la versión encontrada: lo cuenta su propio aviso.
+  if (j?.end?.found && u.status === 'available') { delete S.jobs[key]; return null; }
+  if (j?.end) return j.end;
+  const finish = end => { j.end = end; j.endAt = now; return end; };
+
+  if (j?.type === 'install' && j.from && s.appVersion && s.appVersion !== j.from) {
+    return finish({ kind: 'ok', text: tr`Actualizado ✓ Ya tiene la versión ${s.appVersion}.` });
+  }
+  if (working) {
+    if (j) { j.seen = true; if (u.status === 'installing') j.installAt ||= now; }
+    const seen = s.lastSeen?.toDate?.()?.getTime() || now;
+    if (u.status === 'installing') {
+      return now - (j?.installAt || seen) > JOB_INSTALL_SLOW_MS
+        ? { kind: 'slow', text: tr`La instalación tarda más de lo normal. Mira si el móvil está encendido y tiene conexión.` }
+        : { kind: 'run', step: 3, text: tr`Instalando… LlamaditApp se cerrará y volverá a abrirse sola en unos segundos.` };
+    }
+    const percent = u.progress ?? 0;
+    return percent >= 100
+      ? { kind: 'run', step: 3, percent, text: tr`Descargada. Se instalará ahora o, si hay una llamada, cuando cuelgue.` }
+      : { kind: 'run', step: 2, percent, text: tr`Descargando la ${v}… ${percent} %` };
+  }
+  if (!j) return null;
+  // Un error de un intento anterior puede seguir unos segundos en el estado del móvil.
+  if (j.type === 'install' && u.status === 'error' && (j.seen || (j.accepted && now - j.accepted > 8000))) {
+    return finish({ kind: 'bad', text: tr`No se ha podido actualizar: ${u.error || ''}`, retry: 'install' });
+  }
+  if (!j.accepted && now - j.at > JOB_SLOW_MS) {
+    return { kind: 'slow', text: tr`El móvil no responde ahora. Se hará en cuanto tenga conexión.` };
+  }
+  if (j.type === 'check') return { kind: 'run', text: tr`Buscando una versión nueva…` };
+  return j.accepted
+    ? { kind: 'run', step: 2, text: tr`El móvil está empezando la descarga…` }
+    : { kind: 'run', step: 1, text: tr`Avisando al móvil…` };
+}
+
+const updateBusy = d => ['run', 'slow'].includes(updateJob(d)?.kind);
+
+/** Recuadro con el progreso (portada, ficha del móvil y página de actualizaciones). */
+function updateBox(d) {
+  const job = updateJob(d);
+  if (!job) return '';
+  const key = esc(aliasKey(d.pid, d.id));
+  const live = job.kind === 'run';
+  return `<div class="upd-box ${job.kind}" role="status">
+    <p>${live ? '<i class="spin"></i>' : ''}<span>${job.step ? `<b>${tr`Paso ${job.step} de 3`}</b> · ` : ''}${esc(job.text)}</span></p>
+    ${live && job.percent !== undefined ? `<div class="progress"><i style="width:${job.percent}%"></i></div>` : ''}
+    ${job.step ? `<p class="hint">${tr`Puedes salir de aquí: el móvil sigue solo.`}</p>` : ''}
+    ${job.retry ? `<button class="btn small" data-upd-retry="${key}">${tr`Volver a probar`}</button>` : ''}
+  </div>`;
+}
+
+function bindUpdateBox() {
+  app.querySelectorAll('[data-upd-retry]').forEach(b => b.onclick = () => {
+    const d = allDevices().find(x => aliasKey(x.pid, x.id) === b.dataset.updRetry);
+    if (d) startJob(d, 'install');
+  });
+}
+
+/** Mientras haya algo en marcha se redibuja de vez en cuando (los avisos de "tarda" van por tiempo). */
+let jobTimer;
+function watchJobs() {
+  clearInterval(jobTimer);
+  jobTimer = setInterval(() => {
+    if (!Object.values(S.jobs).some(j => !j.end)) clearInterval(jobTimer);
+    if (['home', 'device', 'update'].includes(S.view.name)) render();
+  }, 5000);
+}
+
+/** Pide a un móvil que busque ('check') o instale ('install') y sigue cómo va en S.jobs. */
+async function startJob(d, type) {
+  const key = aliasKey(d.pid, d.id);
+  const s = d.data.state || {};
+  const job = { type, at: Date.now(), from: s.appVersion, target: newVersion(d)?.versionName };
+  S.jobs[key] = job;
+  const end = e => { job.end = e; job.endAt = Date.now(); };
+  watchJobs();
+  render();
+  try {
+    const r = await sendTo(d.pid, d.id, type === 'check' ? 'checkUpdate' : 'installUpdate', {}, { quiet: true });
+    // Que «Buscando…» se llegue a leer aunque el móvil conteste al momento.
+    if (type === 'check') await new Promise(ok => setTimeout(ok, Math.max(0, job.at + CHECK_MIN_MS - Date.now())));
+    job.accepted = Date.now();
+    if (type === 'check') {
+      end(r.available ? { kind: 'ok', found: r.available, text: tr`Hay una versión nueva: ${r.available}` } : { kind: 'ok', text: tr`Tiene la última versión.` });
+    }
+  } catch (e) {
+    const why = e.message || e.code || '';
+    end(type === 'check' ? { kind: 'bad', text: tr`No se ha podido buscar: ${why}` }
+      : { kind: 'bad', text: tr`No se ha podido actualizar: ${why}`, retry: 'install' });
+  }
+  if (S.jobs[key] === job) render();
+  return job.end;
+}
+
+/** Busca en uno o varios móviles, con un aviso fijo abajo hasta que hay respuesta. */
+async function searchUpdates(list) {
+  if (!list.length) return;
+  toast(tr`Buscando una versión nueva…`, 0);
+  const late = new Promise(ok => setTimeout(ok, JOB_SLOW_MS, null));
+  const ends = await Promise.all(list.map(d => Promise.race([startJob(d, 'check'), late])));
+  const found = ends.find(e => e?.found);
+  const bad = ends.find(e => e?.kind === 'bad');
+  toast(found ? found.text : bad ? bad.text
+    : ends.includes(null) ? tr`El móvil no responde ahora. Se hará en cuanto tenga conexión.`
+      : tr`Tiene la última versión.`, 5000);
+}
 
 /** Versión nueva de esta app del cuidador (la sabe la parte nativa), o null. */
 function appUpdate() {
@@ -724,6 +871,7 @@ function viewHome() {
   const loading = projects.some(c => !P[c.projectId].loaded && !P[c.projectId].error);
   const upd = updatable();
   const own = appUpdate();
+  const checking = devices.some(d => S.jobs[aliasKey(d.pid, d.id)]?.type === 'check' && updateJob(d)?.kind === 'run');
 
   const card = ({ d, alerts }) => {
     const s = d.data.state || {};
@@ -741,9 +889,10 @@ function viewHome() {
           <span class="dev-sub"><span class="dot" style="background:${online ? '#2E7D32' : '#F9A825'}"></span>${online ? tr`Conectado` : tr`Visto ${esc(ago(seen))}`}${b ? ` · 🔋 ${b.percent} %${b.charging ? ' ⚡' : ''}` : ''}</span>
           ${aliasOf(d) && s.name && s.name !== aliasOf(d) ? `<span class="dev-fam">${tr`En el móvil: ${esc(s.name)}`}</span>` : ''}
           ${families > 1 ? `<span class="dev-fam">${tr`Familia: ${esc(projectName(d.pid))}`}</span>` : ''}
-          ${alerts.length ? alerts.map(([t, k]) => `<span class="dev-alert ${k}">${esc(t)}</span>`).join('') : `<span class="dev-ok">${tr`Todo bien`}</span>`}
+          ${alerts.length ? alerts.map(([t, k]) => `<span class="dev-alert ${k}">${esc(t)}</span>`).join('') : updateJob(d) ? '' : `<span class="dev-ok">${tr`Todo bien`}</span>`}
         </span>${S.editList ? '' : svg('chev', 'class="chev"')}
       </button>
+      ${updateBox(d)}
       ${S.editList ? `<div class="row2 dev-edit">
         <button class="btn small" data-ren="${esc(d.pid)}/${esc(d.id)}">${tr`Cambiar el nombre`}</button>
         <button class="btn danger small" data-del="${esc(d.pid)}/${esc(d.id)}">${tr`Quitar`}</button>
@@ -771,7 +920,7 @@ function viewHome() {
     <button class="btn primary" id="link">${svg('plus', 'class="ico"')}${tr`Añadir un móvil`}</button>
     ${devices.length ? `<div class="row2">
       <button class="btn" id="edit">${S.editList ? tr`Terminar` : tr`Editar la lista`}</button>
-      <button class="btn" id="checkall">${tr`Buscar actualizaciones`}</button>
+      <button class="btn" id="checkall" ${checking ? 'disabled' : ''}>${checking ? '<i class="spin"></i>' + tr`Buscando…` : tr`Buscar actualizaciones`}</button>
     </div>` : ''}
     ${canAlert() ? (([sub, warn]) => `<button class="section-row" data-go="alerts">
       <span class="icon" style="background:#EF6C00">${svg('bell')}</span>
@@ -810,6 +959,7 @@ function viewHome() {
   $('#link').onclick = () => go({ name: 'link', form: true, pid: projects.length === 1 ? projects[0].projectId : null });
   $('#addfam').onclick = () => { S.view = { name: 'setup' }; viewSetup(); };
   $('#edit')?.addEventListener('click', () => { S.editList = !S.editList; render(true); });
+  bindUpdateBox();
   $('#updall')?.addEventListener('click', updateAll);
   $('#checkall')?.addEventListener('click', checkAll);
   $('#ownupd')?.addEventListener('click', () => window.LlamaditApp.installAppUpdate());
@@ -836,23 +986,12 @@ function updateAll() {
   if (!list.length) return;
   const names = list.map(deviceName).join(', ');
   if (!confirm(tr`¿Actualizar LlamaditApp en estos móviles: ${names}? Se cerrará un momento y volverá a abrirse sola. Si alguno está en una llamada, esperará a que cuelgue.`)) return;
-  toast(list.length === 1 ? tr`Enviado a 1 móvil…` : tr`Enviado a ${list.length} móviles…`, 0);
-  Promise.allSettled(list.map(d => sendTo(d.pid, d.id, 'installUpdate', {}, { quiet: true, timeout: 40000 })))
-    .then(r => {
-      const ok = r.filter(x => x.status === 'fulfilled').length;
-      toast(ok === list.length ? tr`Actualizando ✓ Verás el progreso en cada móvil.` : tr`Actualizando ${ok} de ${list.length}. Los demás lo harán en cuanto tengan conexión.`, 6000);
-    });
+  list.forEach(d => startJob(d, 'install'));
 }
 
-/** Pide a todos los móviles que miren ahora si hay una versión nueva. */
+/** Pide a todos los móviles que miren ahora si hay una versión nueva (el resultado, en cada tarjeta). */
 function checkAll() {
-  const list = allDevices();
-  toast(tr`Buscando actualizaciones…`, 0);
-  Promise.allSettled(list.map(d => sendTo(d.pid, d.id, 'checkUpdate', {}, { quiet: true, timeout: 40000 })))
-    .then(r => {
-      const found = r.filter(x => x.status === 'fulfilled' && x.value?.available).length;
-      toast(found === 1 ? tr`1 móvil tiene una versión nueva` : found ? tr`${found} móviles tienen una versión nueva` : tr`Todos tienen la última versión`, 5000);
-    });
+  searchUpdates(allDevices().filter(d => updateJob(d)?.kind !== 'run'));
 }
 
 /** Cambiar de móvil sin volver a la portada (solo si cuida más de uno). */
@@ -1043,7 +1182,9 @@ function viewDevice() {
     const f = EVENTS[e.type];
     return f ? `<div class="event ${e.type === 'sos' ? 'sos' : ''}"><span class="when">${esc(when(e.at?.toDate?.()))}</span><span class="what">${esc(f(e))}</span></div>` : '';
   }).join('');
-  app.innerHTML = `${top(deviceName({ pid: S.cur.pid, id: S.cur.id, data: { state: s } }), 'home')}
+  const box = updateBox(curDevice());
+  const fresh = newVersion(curDevice());
+  app.innerHTML = `${top(deviceName(curDevice()), 'home')}
     ${deviceSwitcher()}
     <div class="status">
       <div class="row">
@@ -1056,8 +1197,9 @@ function viewDevice() {
       <p class="warn">${tr`Con el modo quiosco en pausa, el móvil no tiene el botón SOS a la vista.`}</p>
       <button class="btn green" id="kioskon">${tr`Activar el modo quiosco`}</button>
     </div>` : ''}
-    ${s.update?.status === 'available' ? `<div class="card">
-      <p class="warn">${tr`Hay una versión nueva de LlamaditApp: ${esc(s.update.available?.versionName)}`}</p>
+    ${box ? `<div class="card">${box}</div>` : ''}
+    ${fresh && !updateBusy(curDevice()) ? `<div class="card">
+      <p class="warn">${tr`Hay una versión nueva de LlamaditApp: ${esc(fresh.versionName)}`}</p>
       <button class="btn green" id="updnow">${tr`Actualizar el móvil`}</button>
       <button class="btn" data-go="update">${tr`Ver las novedades`}</button>
     </div>` : ''}
@@ -1079,6 +1221,7 @@ function viewDevice() {
   bindSwitcher();
   markAlertsSeen();
   $('#where').onclick = () => go({ name: 'where' });
+  bindUpdateBox();
   $('#updnow')?.addEventListener('click', installUpdate);
   if (paused) $('#kioskon').onclick = () => {
     if (!confirm(tr`¿Activar el modo quiosco ahora? Si alguien está usando el móvil, se le cerrará lo que tenga abierto.`)) return;
@@ -1667,9 +1810,9 @@ function updateSummary(s) {
 
 /** Pide al móvil que instale la versión nueva (se queda en pantalla viendo el progreso). */
 function installUpdate() {
-  const v = st().update?.available?.versionName || 'nueva';
+  const v = newVersion(curDevice())?.versionName || st().update?.available?.versionName || 'nueva';
   if (!confirm(tr`¿Actualizar el móvil a la versión ${v}? LlamaditApp se cerrará un momento y volverá a abrirse sola. Si está en una llamada, esperará a que cuelgue.`)) return;
-  send('installUpdate', {}, { timeout: 40000 }).then(() => toast(tr`Descargando la actualización…`)).catch(() => {});
+  startJob(curDevice(), 'install');
 }
 
 /**
@@ -1680,23 +1823,25 @@ function installUpdate() {
 function viewUpdate() {
   const s = st();
   const u = s.update || {};
-  const a = u.available;
+  const a = newVersion(curDevice()) || u.available;
+  const job = updateJob(curDevice());
   const checked = u.checkedAt ? new Date(u.checkedAt) : null;
   let body;
   if (!u.configured) {
     body = `<p class="hint">${tr`Esta versión de LlamaditApp no tiene actualizaciones por internet. Actualízala una vez con el instalador del ordenador.`}</p>`;
   } else {
     const status = {
-      checking: `<p class="hint">${tr`Buscando una versión nueva…`}</p>`,
-      downloading: `<p class="hint">${tr`Descargando la ${esc(a?.versionName)}… ${u.progress ?? 0} %`}</p><div class="progress"><i style="width:${u.progress ?? 0}%"></i></div>`,
-      installing: `<p class="hint">${tr`Instalando… LlamaditApp se cerrará y volverá a abrirse sola en unos segundos.`}</p>`,
-      error: `<p class="warn">${tr`No se ha podido actualizar: ${esc(u.error)}`}</p>`,
+      checking: job ? ' ' : `<p class="hint">${tr`Buscando una versión nueva…`}</p>`,
+      downloading: ' ', installing: ' ', // lo cuenta updateBox
+      error: job ? ' ' : `<p class="warn">${tr`No se ha podido actualizar: ${esc(u.error)}`}</p>`,
       available: `<p class="warn">${tr`Hay una versión nueva: ${esc(a?.versionName)}`}</p>${a?.notes ? `<p class="hint">${esc(a.notes)}</p>` : ''}`
-    }[u.status] || `<p class="hint">${tr`Tiene la última versión.`}</p>`;
-    const busy = ['checking', 'downloading', 'installing'].includes(u.status);
-    body = `${status}
-      ${a && (u.status === 'available' || u.status === 'error') ? `<button class="btn green" id="install">${tr`Actualizar el móvil`}</button>` : ''}
-      ${busy ? '' : `<button class="btn" id="check">${tr`Buscar actualizaciones`}</button>`}
+    }[u.status] || (job ? '' : `<p class="hint">${tr`Tiene la última versión.`}</p>`);
+    const busy = updateBusy(curDevice()) || u.status === 'checking';
+    const searching = u.status === 'checking' || (S.jobs[aliasKey(S.cur.pid, S.cur.id)]?.type === 'check' && job?.kind === 'run');
+    body = `${updateBox(curDevice())}${status}
+      ${a && !busy && !job?.retry && (newVersion(curDevice()) || u.status === 'error') ? `<button class="btn green" id="install">${tr`Actualizar el móvil`}</button>` : ''}
+      ${searching ? `<button class="btn" disabled><i class="spin"></i>${tr`Buscando…`}</button>`
+        : busy ? '' : `<button class="btn" id="check">${tr`Buscar actualizaciones`}</button>`}
       <p class="hint">${checked ? tr`Última comprobación: ${esc(when(checked))}.` + '</p><p class="hint">' : ''}${tr`El móvil mira una vez al día si hay una versión nueva, pero nunca se actualiza solo: lo decides tú.`}</p>`;
   }
   const native = window.LlamaditApp?.appVersion ? window.LlamaditApp.appVersion() : '';
@@ -1714,9 +1859,8 @@ function viewUpdate() {
     </div>` : ''}`;
   bind();
   $('#install')?.addEventListener('click', installUpdate);
-  $('#check')?.addEventListener('click', () => send('checkUpdate', {}, { quiet: true, timeout: 40000 })
-    .then(r => toast(r.available ? tr`Hay una versión nueva: ${r.available}` : tr`Tiene la última versión`))
-    .catch(() => {}));
+  $('#check')?.addEventListener('click', () => searchUpdates([curDevice()]));
+  bindUpdateBox();
   $('#appcheck')?.addEventListener('click', () => window.LlamaditApp.checkAppUpdate());
 }
 
