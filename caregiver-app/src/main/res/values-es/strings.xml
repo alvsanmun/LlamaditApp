@@ -18,4 +18,16 @@
     <string name="app_update_channel">Versiones nuevas de la app del cuidador</string>
     <string name="app_update_notification">Ya está disponible la versión %1$s. Toca para actualizar.</string>
     <string name="app_update_not_configured">Esta versión no tiene actualizaciones por internet.</string>
+
+    <!-- Notificaciones de los móviles (Alerts.kt) -->
+    <string name="alert_channel_sos">SOS</string>
+    <string name="alert_channel">Avisos de los móviles</string>
+    <string name="alert_sos">¡Ha pulsado el SOS!</string>
+    <string name="alert_pills_missed">No ha confirmado las pastillas de las %1$s</string>
+    <string name="alert_pills_skipped">Ha dicho que no se toma las pastillas de las %1$s</string>
+    <string name="alert_pills_low">Quedan pocas pastillas de las %1$s (para %2$d días)</string>
+    <string name="alert_battery">Batería baja (%1$d %%)</string>
+    <string name="alert_go_home">Ha pulsado Volver a casa</string>
+    <string name="alert_arrived">Ha llegado a casa</string>
+    <string name="alert_offline">Sin señales desde %1$s: puede estar apagado o sin cobertura</string>
 </resources>

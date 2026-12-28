@@ -39,6 +39,13 @@ En Android 13 o superior, el cuidador puede elegir el idioma de la app sin cambi
 - **`default_keywords`** son las palabras que el familiar envía por SMS para pedir la ubicación. Escríbelas **en mayúsculas y sin tildes**: la app ignora mayúsculas, tildes y signos al comparar. El cuidador las puede cambiar después en el panel.
 - Mantén en inglés los términos técnicos **Device Owner** y **WhatsApp**, y el nombre **LlamaditApp**.
 
+### La app y la web del cuidador
+
+Tienen sus propios textos, en dos sitios:
+
+- **Las pantallas**: `cuidador/i18n/<idioma>.js`. A la izquierda va el texto en castellano, que no se toca; a la derecha, la traducción. `{0}`, `{1}`… son los huecos que rellena la app: tienen que seguir estando todos. También las etiquetas como `<b>…</b>`. Un idioma nuevo se añade además a `LANGS`, en `cuidador/i18n.js`.
+- **Las notificaciones y los avisos de actualización**: `caregiver-app/src/main/res/values-<idioma>/strings.xml`, con las reglas de arriba.
+
 ## Revisar una traducción existente
 
 Las traducciones marcadas como "pendiente de revisión" se hicieron sin hablante nativo. Si hablas alguno de esos idiomas, revisar el archivo y corregir lo que suene raro ayuda muchísimo. Lo más importante son los SMS del SOS.

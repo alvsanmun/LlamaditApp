@@ -423,4 +423,36 @@
     <string name="update_hint">El móvil mira una vez al día si hay una versión nueva, pero nunca la instala solo: la instalas tú aquí o desde la app o la web del cuidador.</string>
     <string name="update_hint_owner">Se instala sin preguntar y todo se queda como está.</string>
     <string name="update_hint_not_owner">Sin el modo quiosco (Device Owner), Android te pedirá que confirmes la instalación.</string>
+    <string name="pills_days">Días</string>
+    <string name="pills_box">Caja</string>
+    <string name="pills_box_hint">Si es la misma pastilla que la de otra hora, elígela aquí: comparten la caja y se cuentan juntas las que quedan.</string>
+    <string name="pills_box_own">Su propia caja</string>
+    <string name="pills_stock">Cuántas quedan (opcional)</string>
+    <string name="pills_stock_hint">Escribe cuántas hay ahora. Se van descontando al tomarlas y se avisa al cuidador cuando quedan para %1$d días o menos. Al comprar otra caja, súmala aquí. Déjalo vacío si no quieres llevar la cuenta.</string>
+    <string name="pills_stock_left">Quedan %1$s (para %2$d días)</string>
+    <string name="pills_low_summary">Quedan pocas pastillas</string>
+    <!-- Copia de seguridad / Backup -->
+    <string name="cg_backup">Copia de seguridad</string>
+    <string name="backup_sub">Guardar todo o pasarlo a otro móvil</string>
+    <string name="backup_last">Última copia: %1$s</string>
+    <string name="backup_none">Aún no hay ninguna copia</string>
+    <string name="backup_hint">Guarda las personas y sus fotos, el SOS, la pantalla principal, las pastillas, la radio, los ejercicios y la casa. Sirve por si el móvil se rompe o se restablece. El PIN no se incluye.</string>
+    <string name="backup_working">Un momento…</string>
+    <string name="backup_file_title">En un archivo</string>
+    <string name="backup_file_hint">Guárdalo fuera de este móvil, por ejemplo en Google Drive, o envíalo al tuyo.</string>
+    <string name="backup_save">Guardar una copia en un archivo</string>
+    <string name="backup_restore">Restaurar desde un archivo</string>
+    <string name="backup_file_warn">El archivo lleva nombres, teléfonos, la dirección y las pastillas: guárdalo donde solo lo puedas abrir tú.</string>
+    <string name="backup_saved">Copia guardada ✓</string>
+    <string name="backup_failed">No se ha podido guardar el archivo.</string>
+    <string name="backup_invalid">Este archivo no es una copia de LlamaditApp o está dañado.</string>
+    <string name="backup_remote_off">Con la gestión a distancia activada, la copia se hace sola cada día en el proyecto de tu familia.</string>
+    <string name="backup_auto">Copia automática cada día</string>
+    <string name="backup_remote_hint">Se guarda en el proyecto de Firebase de tu familia. Para ponerla en un móvil nuevo, vincúlalo y usa «Copia de seguridad» en la app del cuidador.</string>
+    <string name="backup_now">Hacer una copia ahora</string>
+    <string name="backup_done">Copia hecha ✓</string>
+    <string name="backup_no_connection">No se ha podido hacer la copia. Revisa la conexión.</string>
+    <string name="backup_confirm">La copia tiene %1$d personas. Los ajustes de este móvil se cambiarán por los de la copia. Las personas que ya están no se borran y el PIN sigue siendo el mismo. ¿Continuar?</string>
+    <string name="backup_restore_ok">Restaurar</string>
+    <string name="backup_restored">Copia restaurada ✓ Personas: %1$d. Pastillas: %2$d.</string>
 </resources>

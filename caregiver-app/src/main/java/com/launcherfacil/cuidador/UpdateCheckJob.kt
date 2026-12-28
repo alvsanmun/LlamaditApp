@@ -67,6 +67,8 @@ class UpdateCheckJob : JobService() {
             context.getSystemService(NotificationManager::class.java).cancel(NOTIFICATION_ID)
     }
 
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Lang.wrap(base))
+
     override fun onStartJob(params: JobParameters): Boolean {
         thread(name = "UpdateCheckJob") {
             try {

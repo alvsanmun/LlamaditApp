@@ -42,8 +42,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,6 +66,8 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.launcherfacil.app.R
@@ -75,13 +79,17 @@ import com.launcherfacil.app.gohome.decodeScaled
 import com.launcherfacil.app.kiosk.Kiosk
 import com.launcherfacil.app.news.NewsCategory
 import com.launcherfacil.app.news.PAPERS
+import com.launcherfacil.app.pills.ALL_DAYS
+import com.launcherfacil.app.pills.LOW_STOCK_DAYS
 import com.launcherfacil.app.pills.PILL_COUNTS
 import com.launcherfacil.app.pills.PillAlarms
 import com.launcherfacil.app.pills.PillDose
 import com.launcherfacil.app.pills.PillBox
 import com.launcherfacil.app.pills.PillRecord
 import com.launcherfacil.app.pills.PillStatus
+import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.format.TextStyle
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 import com.launcherfacil.app.pills.PillStore
@@ -315,8 +323,52 @@ private fun PillRow(store: PillStore, dose: PillDose, version: Int, onClick: () 
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         PillThumb(photo, Modifier.size(64.dp))
-        Text("× " + formatPillCount(dose.count), color = CgInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
+        Column(Modifier.weight(1f)) {
+            Text("× " + formatPillCount(dose.count), color = CgInk, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+            if (dose.days != ALL_DAYS) Text(daysText(dose.days), color = CgMuted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            stockText(store, dose.box)?.let { (text, low) ->
+                Text(text, color = if (low) CgWarn else CgMuted, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
         Icon(painterResource(R.drawable.ic_chevron_right), null, tint = CgMuted)
+    }
+}
+
+/** "L, X, V": los días en que se toma, en el idioma del móvil. */
+private fun daysText(days: Int): String =
+    DayOfWeek.entries.filter { days and (1 shl (it.value - 1)) != 0 }
+        .joinToString(", ") { it.getDisplayName(TextStyle.SHORT_STANDALONE, Locale.getDefault()) }
+
+/** "Quedan 12 (para 6 días)" y si son pocas; null si no se lleva la cuenta. */
+@Composable
+private fun stockText(store: PillStore, box: String): Pair<String, Boolean>? {
+    val left = store.stock(box) ?: return null
+    return stringResource(R.string.pills_stock_left, formatStock(left), store.daysLeft(box) ?: 0) to store.isLow(box)
+}
+
+private fun formatStock(left: Float): String = if (left % 1f == 0f) left.toInt().toString() else "%.1f".format(left)
+
+/** Los siete días, de lunes a domingo, para marcar los que toca. */
+@Composable
+private fun DaysRow(days: Int, onChange: (Int) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        DayOfWeek.entries.forEach { day ->
+            val bit = 1 shl (day.value - 1)
+            val on = days and bit != 0
+            Box(
+                Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (on) Color(0xFFE3F2FD) else CgNeutral)
+                    .border(2.dp, if (on) CgAccent else Color.Transparent, RoundedCornerShape(14.dp))
+                    // Siempre queda al menos un día.
+                    .clickable { if (days xor bit != 0) onChange(days xor bit) },
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    day.getDisplayName(TextStyle.NARROW_STANDALONE, Locale.getDefault()),
+                    color = if (on) CgInk else CgMuted, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold
+                )
+            }
+        }
     }
 }
 
@@ -340,6 +392,15 @@ private fun PillFormPage(dose: PillDose?, onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     var minutes by remember { mutableIntStateOf(dose?.minutes ?: 9 * 60) }
     var count by remember { mutableStateOf(dose?.count ?: 1f) }
+    var days by remember { mutableIntStateOf(dose?.days ?: ALL_DAYS) }
+    // De qué caja sale: null = la suya; si no, la de otra pastilla que ya está (misma pastilla a otra hora).
+    val others = remember { store.doses.filter { it.id != dose?.id }.distinctBy { it.box } }
+    var box by remember { mutableStateOf(dose?.box?.takeIf { b -> others.any { it.box == b } }) }
+    val ownBox = remember { dose?.let { d -> if (others.any { it.box == d.box }) d.id else d.box } }
+    fun stockOf(b: String?) = b?.let { store.stock(it) }?.let(::formatStock).orEmpty()
+    var stock by remember { mutableStateOf(stockOf(box ?: ownBox)) }
+    // Solo se guarda si el cuidador lo cambia: mientras tanto puede haberse tomado una.
+    var stockChanged by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf<Bitmap?>(null) }
     var photoFailed by remember { mutableStateOf(false) }
     val existing by produceState<Bitmap?>(null, dose?.id) {
@@ -367,8 +428,56 @@ private fun PillFormPage(dose: PillDose?, onDone: () -> Unit) {
                 TimeStepper(minutes % 60, 5, 60) { minutes = minutes / 60 * 60 + it }
             }
         }
+        CgLabel(stringResource(R.string.pills_days))
+        CgCard { DaysRow(days) { days = it } }
         CgLabel(stringResource(R.string.pills_count))
         CgCard { ChoiceRow(PILL_COUNTS, count, ::formatPillCount) { count = it } }
+        if (others.isNotEmpty()) {
+            CgLabel(stringResource(R.string.pills_box))
+            CgCard {
+                CgHint(stringResource(R.string.pills_box_hint))
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    (listOf<PillDose?>(null) + others).forEach { other ->
+                        val on = box == other?.box
+                        Column(
+                            Modifier.width(108.dp).clip(RoundedCornerShape(14.dp))
+                                .background(if (on) Color(0xFFE3F2FD) else CgNeutral)
+                                .border(2.dp, if (on) CgAccent else Color.Transparent, RoundedCornerShape(14.dp))
+                                .clickable {
+                                    box = other?.box
+                                    stock = stockOf(box ?: ownBox)
+                                    stockChanged = false
+                                }.padding(8.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            val thumb by produceState<Bitmap?>(null, other?.id) {
+                                value = other?.let { withContext(Dispatchers.IO) { store.loadThumb(it.id) } }
+                            }
+                            PillThumb(thumb, Modifier.size(72.dp))
+                            Text(
+                                if (other == null) stringResource(R.string.pills_box_own) else formatPillTime(other.minutes),
+                                color = CgInk, fontSize = 15.sp, fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        CgLabel(stringResource(R.string.pills_stock))
+        CgCard {
+            OutlinedTextField(
+                value = stock,
+                onValueChange = { v ->
+                    stock = v.filter { it.isDigit() || it in ".," }.take(6)
+                    stockChanged = true
+                },
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),
+                modifier = Modifier.fillMaxWidth()
+            )
+            CgHint(stringResource(R.string.pills_stock_hint, LOW_STOCK_DAYS))
+        }
         CgLabel(stringResource(R.string.cg_form_photo))
         CgCard {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -392,7 +501,9 @@ private fun PillFormPage(dose: PillDose?, onDone: () -> Unit) {
         }
         CgCard {
             ActionButton(stringResource(R.string.cg_form_save), {
-                if (dose == null) store.add(minutes, count, draft) else store.update(dose.id, minutes, count, draft)
+                val saved = if (dose == null) store.add(minutes, count, draft, days, box).box
+                else (box ?: ownBox ?: dose.id).also { store.update(dose.id, minutes, count, draft, days, it) }
+                if (stockChanged) store.setStock(saved, stock.replace(',', '.').toFloatOrNull())
                 onDone()
             }, color = VerdeLlamar)
             if (dose != null) {
@@ -483,7 +594,14 @@ internal fun batterySummary(settings: CaregiverSettings): String =
 @Composable
 internal fun pillsSummary(store: PillStore): String {
     val times = store.times.size
+    val low = store.doses.map { it.box }.distinct().filter { store.isLow(it) }.size
     return if (!store.enabled || times == 0) stringResource(R.string.cg_off)
+    else if (low > 0) stringResource(R.string.pills_low_summary)
+    // Si no todas son diarias, "veces al día" engañaría: se dicen las de hoy.
+    else if (store.doses.any { it.days != ALL_DAYS }) {
+        val today = store.doses.filter { it.isOn(LocalDate.now()) }.map { it.minutes }.distinct().size
+        stringResource(R.string.pills_today) + ": " + today
+    }
     else pluralStringResource(R.plurals.cg_pills_times, times, times)
 }
 

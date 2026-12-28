@@ -10,6 +10,8 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <!-- Revisar los avisos a su hora aunque la app se abra poco (Alerts; lo decide el cuidador). -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
 
     <!-- Para hacer fotos con la cámara al elegir la foto de una persona. -->
     <queries>
@@ -41,6 +43,16 @@
             android:name=".UpdateCheckJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Avisos de los móviles que cuida (Alerts). -->
+        <receiver
+            android:name=".AlertsReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <!-- Resultado de la instalación de una versión nueva (AppUpdater). -->
         <receiver

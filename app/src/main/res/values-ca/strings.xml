@@ -423,4 +423,36 @@
     <string name="update_hint">El mòbil mira un cop al dia si hi ha una versió nova, però mai no la instal·la sol: la instal·les tu aquí o des de l\'app o el web del cuidador.</string>
     <string name="update_hint_owner">S\'instal·la sense preguntar i tot queda com està.</string>
     <string name="update_hint_not_owner">Sense el mode quiosc (Device Owner), Android et demanarà que confirmis la instal·lació.</string>
+    <string name="pills_days">Dies</string>
+    <string name="pills_box">Capsa</string>
+    <string name="pills_box_hint">Si és la mateixa pastilla que la d\'una altra hora, tria-la aquí: comparteixen la capsa i es compten juntes les que queden.</string>
+    <string name="pills_box_own">La seva pròpia capsa</string>
+    <string name="pills_stock">Quantes en queden (opcional)</string>
+    <string name="pills_stock_hint">Escriu quantes n\'hi ha ara. Es van descomptant en prendre-les i s\'avisa el cuidador quan en queden per a %1$d dies o menys. Quan compris una altra capsa, suma-la aquí. Deixa-ho buit si no vols portar el compte.</string>
+    <string name="pills_stock_left">En queden %1$s (per a %2$d dies)</string>
+    <string name="pills_low_summary">Queden poques pastilles</string>
+    <!-- Copia de seguridad / Backup -->
+    <string name="cg_backup">Còpia de seguretat</string>
+    <string name="backup_sub">Desar-ho tot o passar-ho a un altre mòbil</string>
+    <string name="backup_last">Última còpia: %1$s</string>
+    <string name="backup_none">Encara no hi ha cap còpia</string>
+    <string name="backup_hint">Desa les persones i les seves fotos, l\'SOS, la pantalla principal, les pastilles, la ràdio, els exercicis i la casa. Serveix per si el mòbil es trenca o es restableix. El PIN no s\'hi inclou.</string>
+    <string name="backup_working">Un moment…</string>
+    <string name="backup_file_title">En un fitxer</string>
+    <string name="backup_file_hint">Desa\'l fora d\'aquest mòbil, per exemple a Google Drive, o envia\'l al teu.</string>
+    <string name="backup_save">Desar una còpia en un fitxer</string>
+    <string name="backup_restore">Restaurar des d\'un fitxer</string>
+    <string name="backup_file_warn">El fitxer porta noms, telèfons, l\'adreça i les pastilles: desa\'l on només el puguis obrir tu.</string>
+    <string name="backup_saved">Còpia desada ✓</string>
+    <string name="backup_failed">No s\'ha pogut desar el fitxer.</string>
+    <string name="backup_invalid">Aquest fitxer no és una còpia de LlamaditApp o està malmès.</string>
+    <string name="backup_remote_off">Amb la gestió a distància activada, la còpia es fa sola cada dia al projecte de la teva família.</string>
+    <string name="backup_auto">Còpia automàtica cada dia</string>
+    <string name="backup_remote_hint">Es desa al projecte de Firebase de la teva família. Per posar-la en un mòbil nou, vincula\'l i fes servir «Còpia de seguretat» a l\'app del cuidador.</string>
+    <string name="backup_now">Fer una còpia ara</string>
+    <string name="backup_done">Còpia feta ✓</string>
+    <string name="backup_no_connection">No s\'ha pogut fer la còpia. Revisa la connexió.</string>
+    <string name="backup_confirm">La còpia té %1$d persones. Els ajustos d\'aquest mòbil es canviaran pels de la còpia. Les persones que ja hi són no s\'esborren i el PIN continua sent el mateix. Vols continuar?</string>
+    <string name="backup_restore_ok">Restaurar</string>
+    <string name="backup_restored">Còpia restaurada ✓ Persones: %1$d. Pastilles: %2$d.</string>
 </resources>

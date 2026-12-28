@@ -27,6 +27,7 @@ import android.util.Log
 import androidx.core.content.ContextCompat
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
+import com.launcherfacil.app.backup.Backup
 import com.launcherfacil.app.config.BackButton
 import com.launcherfacil.app.config.CaregiverSettings
 import com.launcherfacil.app.config.SosIcon
@@ -47,6 +48,7 @@ import com.launcherfacil.app.exercises.MAX_LEVEL
 import com.launcherfacil.app.gohome.positionOf
 import com.launcherfacil.app.kiosk.Kiosk
 import com.launcherfacil.app.news.PAPERS
+import com.launcherfacil.app.pills.ALL_DAYS
 import com.launcherfacil.app.pills.PILL_COUNTS
 import com.launcherfacil.app.pills.PillAlarms
 import com.launcherfacil.app.pills.PillStore
@@ -70,11 +72,19 @@ import kotlinx.coroutines.tasks.await
 internal object RemoteCommands {
     private const val TAG = "RemoteCommands"
     private val mutex = Mutex()
+
+    /** Llevan la copia entera dentro: al acabar se borran sus datos para no ocupar sitio. */
+    private val RESTORE_TYPES = setOf("restoreFile", "restoreBackup")
     private val running = mutableSetOf<String>()
 
     /** Sube cada vez que una orden cambia la configuración, para que las pantallas la relean. */
     private val _settingsVersion = MutableStateFlow(0)
     val settingsVersion: StateFlow<Int> = _settingsVersion
+
+    /** La configuración ha cambiado sin pasar por una orden (copia de seguridad desde el panel). */
+    fun settingsChanged() {
+        _settingsVersion.value++
+    }
 
     suspend fun run(context: Context, doc: DocumentSnapshot) {
         if (!running.add(doc.id)) return
@@ -90,12 +100,14 @@ internal object RemoteCommands {
                     return@withLock
                 }
                 val result = execute(context, type, args)
-                finish(doc.reference.path, result = result)
+                finish(doc.reference.path, result = result, dropArgs = type in RESTORE_TYPES)
+                // Una foto suelta de una copia aún no cambia nada.
+                if (type == "restoreFile") return@withLock
                 _settingsVersion.value++
                 Remote.publishSoon(context)
             } catch (e: Exception) {
                 Log.w(TAG, "La orden $type ha fallado", e)
-                finish(doc.reference.path, error = e.message ?: e.javaClass.simpleName)
+                finish(doc.reference.path, error = e.message ?: e.javaClass.simpleName, dropArgs = type in RESTORE_TYPES)
             } finally {
                 running.remove(doc.id)
             }
@@ -103,13 +115,14 @@ internal object RemoteCommands {
     }
 
     /** Marca la orden como hecha (o fallida). */
-    fun finish(path: String, result: Map<String, Any?>? = null, error: String? = null) {
+    fun finish(path: String, result: Map<String, Any?>? = null, error: String? = null, dropArgs: Boolean = false) {
         val data = mutableMapOf<String, Any?>(
             "status" to if (error == null) "done" else "error",
             "doneAt" to FieldValue.serverTimestamp()
         )
         result?.let { data["result"] = it }
         error?.let { data["error"] = it }
+        if (dropArgs) data["args"] = FieldValue.delete()
         Remote.db().document(path).update(data)
     }
 
@@ -262,14 +275,24 @@ internal object RemoteCommands {
                 val count = (args["count"] as? Number)?.toFloat() ?: error("Falta count")
                 require(minutes in 0 until 24 * 60 && count in PILL_COUNTS) { "Hora o cantidad no válidas" }
                 val photo = decodePhoto(args["photo"] as? String)
+                // Días, caja y existencias: solo si los manda la web (una antigua no los sabe).
+                val days = (args["days"] as? Number)?.toInt()
+                require(days == null || days in 1..ALL_DAYS) { "Días no válidos" }
+                val box = args["box"] as? String
+                require(box == null || store.doses.any { it.box == box } || box == args["id"]) { "Esa caja ya no está" }
+                fun saveStock(b: String) {
+                    if (args.containsKey("stock")) store.setStock(b, (args["stock"] as? Number)?.toFloat())
+                }
                 if (type == "addPill") {
-                    val dose = store.add(minutes, count, photo)
+                    val dose = store.add(minutes, count, photo, days ?: ALL_DAYS, box)
+                    saveStock(dose.box)
                     PillAlarms.schedule(context)
                     return mapOf("id" to dose.id)
                 }
                 val id = args.string("id")
                 require(store.doses.any { it.id == id }) { "Esa pastilla ya no está" }
-                store.update(id, minutes, count, photo)
+                store.update(id, minutes, count, photo, days, box)
+                saveStock(store.doses.first { it.id == id }.box)
                 PillAlarms.schedule(context)
             }
             "removePill" -> {
@@ -277,6 +300,13 @@ internal object RemoteCommands {
                 PillAlarms.schedule(context)
             }
             "setNewspapers" -> settings.newsPapers = (args["ids"] as List<*>).map { it.toString() }.filter { id -> PAPERS.any { it.id == id } }
+            // --- Copia de seguridad: hacerla ya, o recibir la de otro móvil por partes ---
+            "backupNow" -> check(Remote.backup(context, force = true)) { "No se pudo hacer la copia" }
+            "restoreFile" -> Backup.receiveFile(context, args.string("sha"), args.string("data"))
+            "restoreBackup" -> {
+                val r = Backup.restoreRemote(context, args.string("json"))
+                return mapOf("people" to r.people, "pills" to r.pills)
+            }
             else -> error("Orden desconocida: $type")
         }
         return null

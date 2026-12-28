@@ -31,6 +31,8 @@ import androidx.core.content.edit
 import com.google.firebase.firestore.DocumentReference
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.SetOptions
+import com.launcherfacil.app.alerts.WeekStats
+import com.launcherfacil.app.backup.Backup
 import com.launcherfacil.app.config.CaregiverSettings
 import com.launcherfacil.app.config.encodeHomeLayout
 import com.launcherfacil.app.contacts.contactsWithWhatsApp
@@ -72,6 +74,7 @@ internal object RemoteState {
         val progress = ExerciseProgress(context)
         val radio = RadioStations(context)
         val pills = PillStore(context)
+        withContext(Dispatchers.IO) { WeekStats.countMissedCalls(context) }
         val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
 
         val state = mapOf(
@@ -127,7 +130,12 @@ internal object RemoteState {
             "pills" to mapOf(
                 "enabled" to pills.enabled,
                 "doses" to pills.doses.map {
-                    mapOf("id" to it.id, "minutes" to it.minutes, "count" to it.count.toDouble(), "photo" to pills.hasPhoto(it.id))
+                    mapOf(
+                        "id" to it.id, "minutes" to it.minutes, "count" to it.count.toDouble(), "photo" to pills.hasPhoto(it.id),
+                        "days" to it.days, "box" to it.box,
+                        // Existencias de su caja (null = no se lleva la cuenta).
+                        "stock" to pills.stock(it.box)?.toDouble(), "daysLeft" to pills.daysLeft(it.box), "low" to pills.isLow(it.box)
+                    )
                 },
                 // Historial de tomas (30 días): para ver desde lejos si se las está tomando.
                 "history" to pills.history().map { r ->
@@ -138,10 +146,13 @@ internal object RemoteState {
                     )
                 }
             ),
+            // Resumen semanal: batería más baja y llamadas perdidas de cada día.
+            "week" to WeekStats.week(context).map { mapOf("date" to it.date.toString(), "battery" to it.battery, "missed" to it.missed) },
             "news" to settings.newsPapers,
             "whatsappInstalled" to context.isWhatsAppInstalled(),
             "notificationAccess" to NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.packageName),
             "update" to Updater.remoteState(context),
+            "backup" to Backup.remoteState(context),
         )
         device.set(mapOf("state" to state), SetOptions.merge()).await()
         uploadPhotos(context, device, favorites.map { it.id }.filter { it !in noPhoto })

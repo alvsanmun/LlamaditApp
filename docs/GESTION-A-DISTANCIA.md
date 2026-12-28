@@ -249,7 +249,7 @@ Cada cuidador tiene su propia app o web, conectada al mismo proyecto.
 
 <p align="center"><img src="img/distancia/d11-app-invitar.jpg" width="230" alt="Invitar a otro cuidador"></p>
 
-Todos los cuidadores vinculados aparecen en el panel del móvil, en **Gestión a distancia → Cuidadores vinculados**, y se pueden quitar desde ahí. Cada uno también puede desvincularse desde su app o web (**Vinculación → Quitar este móvil de mi lista**, o **Quitar móviles** en la portada).
+Todos los cuidadores vinculados aparecen en el panel del móvil, en **Gestión a distancia → Cuidadores vinculados**, y se pueden quitar desde ahí. Cada uno también puede desvincularse desde su app o web (**Vinculación → Quitar este móvil de mi lista**, o **Editar la lista → Quitar** en la portada).
 
 ---
 
@@ -262,8 +262,34 @@ Un mismo cuidador puede gestionar **todos los móviles que quiera** desde la mis
 - **Añadir un móvil**: si es de la **misma familia** (por ejemplo, el abuelo y la abuela), se vincula al mismo proyecto como en el paso 4. Si es de **otra familia**, que tiene su propio proyecto de Firebase, primero **Añadir otra familia** y pega sus datos o su invitación; después **Añadir un móvil** y elige esa familia.
 <p align="center"><img src="img/capturas/62-cuidador-moviles.jpg" width="230" alt="Mis móviles: resumen de todos los móviles"></p>
 
-- **Quitar móviles**: deja de gestionarlos (el móvil sigue funcionando igual y los demás cuidadores no cambian). Para volver, hay que vincularlo otra vez.
+- **Editar la lista** → **Cambiar el nombre**: pon a cada móvil el nombre con el que quieras verlo (por ejemplo «Abuela Rosa · Sevilla» y «Abuela Rosa · pueblo»). Es un alias **solo tuyo**: no cambia nada en el móvil ni en la lista de los demás cuidadores. Vacío = vuelve al nombre del móvil. También se cambia en la ficha del móvil, en **Vinculación → Nombre en mi lista**.
+- **Editar la lista** → **Quitar**: deja de gestionar ese móvil (sigue funcionando igual y los demás cuidadores no cambian). Para volver, hay que vincularlo otra vez.
 - En **Familias**, cada proyecto tiene **Invitar a otro cuidador** y **Quitar** (deja de verse en esta app; no borra nada en Firebase).
+
+### Notificaciones
+
+En la app del cuidador para Android (la web del ordenador no las tiene), entra en **Notificaciones** desde la portada:
+
+1. Elige **cada cuánto** se revisan los móviles. De serie, cada 2 horas. Cuanto más a menudo, antes te enteras y algo más de batería gasta tu móvil.
+2. Marca **de qué quieres que te avise**: SOS, pastillas sin tomar, pocas pastillas, batería baja, Volver a casa y móvil sin dar señales (6 horas).
+3. Si abres poco la app, pulsa **Permitir en segundo plano** y acepta: si no, Android puede retrasar las revisiones.
+
+Al tocar una notificación se abre ese móvil. **No cuentes con ellas para una emergencia**: el SOS llama por teléfono y manda un SMS en el momento.
+
+### Copia de seguridad y cambio de móvil
+
+El móvil de la persona guarda solo, una vez al día, una copia de su configuración en el proyecto de vuestra familia: personas con sus fotos, SOS, pantalla principal, pastillas, radio, ejercicios y casa. El PIN no se incluye.
+
+<img src="img/capturas/64-cuidador-copia.jpg" width="260" alt="Copia de seguridad en la app del cuidador">
+
+Si el móvil se rompe, se pierde o hay que restablecerlo:
+
+1. Instala LlamaditApp en el móvil nuevo y [vincúlalo](#4-vincular-el-móvil-de-la-persona). Si los contactos están en una cuenta de Google, añádela antes y espera a que aparezcan, para que no salgan repetidos.
+2. En la app o la web del cuidador, abre el móvil **nuevo** y entra en **Copia de seguridad**.
+3. Toca la copia del móvil de antes y confirma. Tarda unos segundos.
+4. Comprueba que está todo y, solo entonces, quita el móvil antiguo de tu lista.
+
+Los ajustes del móvil nuevo se cambian por los de la copia; las personas que ya tenga no se borran. WhatsApp y sus chats no van en la copia: tienen la suya. Los dos móviles necesitan LlamaditApp 1.11 o posterior.
 
 ---
 

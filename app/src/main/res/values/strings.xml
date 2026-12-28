@@ -452,4 +452,36 @@
     <string name="update_hint">The phone checks for a new version once a day, but never installs it by itself: you install it here or from the caregiver app or website.</string>
     <string name="update_hint_owner">It installs without asking and keeps everything as it is.</string>
     <string name="update_hint_not_owner">Without kiosk mode (Device Owner), Android will ask you to confirm the installation.</string>
+    <string name="pills_days">Days</string>
+    <string name="pills_box">Box</string>
+    <string name="pills_box_hint">If it is the same pill as at another time, choose it here: they share the box and what is left is counted together.</string>
+    <string name="pills_box_own">Its own box</string>
+    <string name="pills_stock">Pills left (optional)</string>
+    <string name="pills_stock_hint">Type how many there are now. They are subtracted as they are taken, and the caregiver is told when there are %1$d days left or fewer. When you buy another box, add it here. Leave it empty if you do not want to keep count.</string>
+    <string name="pills_stock_left">%1$s left (for %2$d days)</string>
+    <string name="pills_low_summary">Few pills left</string>
+    <!-- Copia de seguridad / Backup -->
+    <string name="cg_backup">Backup</string>
+    <string name="backup_sub">Save everything or move it to another phone</string>
+    <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_none">No backup yet</string>
+    <string name="backup_hint">Keeps the people and their photos, the SOS, the main screen, pills, radio, exercises and home. Useful if the phone breaks or is reset. The PIN is not included.</string>
+    <string name="backup_working">One moment…</string>
+    <string name="backup_file_title">In a file</string>
+    <string name="backup_file_hint">Save it outside this phone, for example in Google Drive, or send it to your own phone.</string>
+    <string name="backup_save">Save a backup to a file</string>
+    <string name="backup_restore">Restore from a file</string>
+    <string name="backup_file_warn">The file contains names, phone numbers, the address and the pills: keep it somewhere only you can open.</string>
+    <string name="backup_saved">Backup saved ✓</string>
+    <string name="backup_failed">The file could not be saved.</string>
+    <string name="backup_invalid">This file is not a LlamaditApp backup, or it is damaged.</string>
+    <string name="backup_remote_off">With remote management on, the backup is made by itself every day in your family\'s project.</string>
+    <string name="backup_auto">Automatic backup every day</string>
+    <string name="backup_remote_hint">It is stored in your family\'s Firebase project. To put it on a new phone, link that phone and use “Backup” in the caregiver app.</string>
+    <string name="backup_now">Back up now</string>
+    <string name="backup_done">Backup done ✓</string>
+    <string name="backup_no_connection">The backup could not be made. Check the connection.</string>
+    <string name="backup_confirm">The backup has %1$d people. This phone\'s settings will be replaced by those in the backup. People already here are not deleted, and the PIN stays the same. Continue?</string>
+    <string name="backup_restore_ok">Restore</string>
+    <string name="backup_restored">Backup restored ✓ People: %1$d. Pills: %2$d.</string>
 </resources>

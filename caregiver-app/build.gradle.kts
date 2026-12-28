@@ -16,8 +16,8 @@ android {
         applicationId = "com.launcherfacil.cuidador"
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.gradleProperty("llamaditapp.caregiverVersionCode").orNull?.toInt() ?: 6
-        versionName = providers.gradleProperty("llamaditapp.caregiverVersionName").orNull ?: "1.1"
+        versionCode = providers.gradleProperty("llamaditapp.caregiverVersionCode").orNull?.toInt() ?: 7
+        versionName = providers.gradleProperty("llamaditapp.caregiverVersionName").orNull ?: "1.2"
         // Servidor de actualizaciones (el mismo que el launcher): -Pllamaditapp.updateUrl=https://…/
         // o en gradle.properties. Vacío = sin actualizaciones por internet.
         buildConfigField("String", "UPDATE_URL", "\"${providers.gradleProperty("llamaditapp.updateUrl").getOrElse("")}\"")
@@ -67,6 +67,8 @@ val copyCaregiverWeb = tasks.register<Sync>("copyCaregiverWeb") {
         // El service worker no hace falta dentro de la app; los .bat/.ps1 son de la web local.
         exclude("sw.js", "*.bat", "*.ps1", "LEEME.txt")
     }
+    // Reglas de Firestore que pone "Conectar con Google" (google-setup.js) al crear el proyecto.
+    from(rootProject.file("firebase/firestore.rules"))
     into(layout.buildDirectory.dir("generated/web/cuidador"))
 }
 tasks.named("preBuild") { dependsOn(copyCaregiverWeb) }
@@ -75,4 +77,6 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.ktx)
     implementation(libs.androidx.webkit)
+    // "Conectar con Google": permiso de la cuenta para crear el proyecto de la familia.
+    implementation(libs.play.services.auth)
 }

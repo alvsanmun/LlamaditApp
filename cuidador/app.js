@@ -15,49 +15,56 @@ import {
   getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, orderBy, limit,
   onSnapshot, serverTimestamp, arrayRemove, deleteField, Timestamp
 } from './vendor/firebase-firestore.js';
+import {
+  googleSetupAvailable, getGoogleToken, createFamilyProject, pendingSetup, setupErrorText, STEPS
+} from './google-setup.js';
+
+import { tr, LANG, LANGS, LOCALE, setLang } from './i18n.js';
 
 const GUIDE_URL = 'https://github.com/alvsanmun/LlamaditApp/blob/main/docs/GESTION-A-DISTANCIA.md';
 const INVITE_MINUTES = 15;
 
-// --- Textos (de momento solo en castellano) ---------------------------------------------
+// --- Textos -------------------------------------------------------------------------------
+// Se escriben en castellano con tr`…`; las traducciones están en i18n/ (ver i18n.js).
 const HOME_ITEMS = {
-  CLOCK: 'Reloj', BATTERY: 'Batería', CALL: 'Llamar', WHATSAPP: 'Videollamada', DIALPAD: 'Teclado',
-  SOS: 'SOS', MESSAGES: 'Mensajes', MISSED_CALLS: 'Llamadas perdidas', GO_HOME: 'Volver a casa',
-  WHATSAPP_APP: 'WhatsApp completo', EXERCISES: 'Ejercicios', RADIO: 'Radio',
-  CAMERA: 'Cámara', PHOTOS: 'Fotos', NEWS: 'Periódicos'
+  CLOCK: tr`Reloj`, BATTERY: tr`Batería`, CALL: tr`Llamar`, WHATSAPP: tr`Videollamada`, DIALPAD: tr`Teclado`,
+  SOS: 'SOS', MESSAGES: tr`Mensajes`, MISSED_CALLS: tr`Llamadas perdidas`, GO_HOME: tr`Volver a casa`,
+  WHATSAPP_APP: tr`WhatsApp completo`, EXERCISES: tr`Ejercicios`, RADIO: tr`Radio`,
+  CAMERA: tr`Cámara`, PHOTOS: tr`Fotos`, NEWS: tr`Periódicos`
 };
-const SIZES = { SMALL: 'Pequeño', MEDIUM: 'Mediano', LARGE: 'Grande' };
-const SOS_ICONS = { TEXT: 'Letras SOS', AMBULANCE: 'Ambulancia', CROSS: 'Cruz', SIREN: 'Sirena', HEART: 'Corazón', WARNING: 'Aviso' };
+const SIZES = { SMALL: tr`Pequeño`, MEDIUM: tr`Mediano`, LARGE: tr`Grande` };
+const SOS_ICONS = { TEXT: tr`Letras SOS`, AMBULANCE: tr`Ambulancia`, CROSS: tr`Cruz`, SIREN: tr`Sirena`, HEART: tr`Corazón`, WARNING: tr`Aviso` };
 const EXERCISES = {
-  MATH: 'Cálculo', PAIRS: 'Parejas', PAINT: 'Pintar por números', WORDS: 'Sopa de letras',
-  FACES: '¿Quién es?', SEQUENCE: 'Repetir la secuencia', MONEY: 'Contar dinero', PUZZLE: 'Puzle'
+  MATH: tr`Cálculo`, PAIRS: tr`Parejas`, PAINT: tr`Pintar por números`, WORDS: tr`Sopa de letras`,
+  FACES: tr`¿Quién es?`, SEQUENCE: tr`Repetir la secuencia`, MONEY: tr`Contar dinero`, PUZZLE: tr`Puzle`
 };
-const SLEEP = { 30: '30 minutos', 60: '1 hora', 120: '2 horas', 180: '3 horas', 0: 'Nunca' };
+const SLEEP = { 30: tr`30 minutos`, 60: tr`1 hora`, 120: tr`2 horas`, 180: tr`3 horas`, 0: tr`Nunca` };
 const EVENTS = {
-  sos: () => '¡Ha pulsado el SOS!',
-  goHome: () => 'Ha pulsado Volver a casa',
-  arrived: () => 'Ha llegado a casa',
-  lowBattery: e => `Batería baja (${e.percent} %)`,
-  pillsTaken: e => `Se ha tomado las pastillas de las ${e.time}`,
-  pillsMissed: e => `No ha confirmado las pastillas de las ${e.time}`,
+  sos: () => tr`¡Ha pulsado el SOS!`,
+  goHome: () => tr`Ha pulsado Volver a casa`,
+  arrived: () => tr`Ha llegado a casa`,
+  lowBattery: e => tr`Batería baja (${e.percent} %)`,
+  pillsTaken: e => tr`Se ha tomado las pastillas de las ${e.time}`,
+  pillsMissed: e => tr`No ha confirmado las pastillas de las ${e.time}`,
   pillsSkipped: e => e.total > 1 && e.skipped < e.total
-    ? `No se ha tomado ${e.skipped} de ${e.total} pastillas de las ${e.time}`
-    : `Ha dicho que no se toma las pastillas de las ${e.time}`,
-  linked: e => `Se ha vinculado ${e.name || 'un móvil'}`,
-  updated: e => `Se ha actualizado a la versión ${e.to}`
+    ? tr`No se ha tomado ${e.skipped} de ${e.total} pastillas de las ${e.time}`
+    : tr`Ha dicho que no se toma las pastillas de las ${e.time}`,
+  pillsLow: e => tr`Quedan pocas pastillas de las ${e.time} (para ${e.days} días)`,
+  linked: e => tr`Se ha vinculado ${e.name || tr`un móvil`}`,
+  updated: e => tr`Se ha actualizado a la versión ${e.to}`
 };
 
 // Periódicos que puede ver (los mismos que app/.../news/News.kt).
 const PAPER_GROUPS = [
-  ['📰 Actualidad', { 'elpais': 'El País', 'elmundo': 'El Mundo', 'abc': 'ABC', 'lavanguardia': 'La Vanguardia', '20minutos': '20minutos', 'eldiario': 'elDiario.es', 'elconfidencial': 'El Confidencial', 'larazon': 'La Razón', 'europapress': 'Europa Press', 'elespanol': 'El Español', 'huffpost': 'El HuffPost', 'okdiario': 'OKDIARIO', 'libertaddigital': 'Libertad Digital', 'elindependiente': 'El Independiente', 'infolibre': 'infoLibre', 'lasexta': 'laSexta', 'antena3': 'Antena 3 Noticias', 'newtral': 'Newtral', 'eldebate': 'El Debate', 'cope': 'COPE' }],
-  ['⚽ Deportes', { 'marca': 'Marca', 'as': 'AS', 'mundodeportivo': 'Mundo Deportivo', 'sport': 'Sport', 'relevo': 'Relevo' }],
-  ['💶 Economía', { 'cincodias': 'Cinco Días', 'elblogsalmon': 'El Blog Salmón' }],
-  ['💻 Tecnología', { 'xataka': 'Xataka', 'genbeta': 'Genbeta', 'xatakamovil': 'Xataka Móvil', 'applesfera': 'Applesfera', 'hipertextual': 'Hipertextual', 'computerhoy': 'Computer Hoy', 'andro4all': 'Andro4all' }],
-  ['🔬 Ciencia', { 'muyinteresante': 'Muy Interesante', 'xatakaciencia': 'Xataka Ciencia' }],
-  ['❤️ Salud', { 'vitonica': 'Vitónica', 'saludelmundo': 'Salud (El Mundo)' }],
-  ['🚗 Motor', { 'motorpasion': 'Motorpasión' }],
-  ['🍳 Cocina', { 'directoalpaladar': 'Directo al Paladar' }],
-  ['🎬 Cine y televisión', { 'espinof': 'Espinof', 'fotogramas': 'Fotogramas' }],
+  [tr`📰 Actualidad`, { 'elpais': 'El País', 'elmundo': 'El Mundo', 'abc': 'ABC', 'lavanguardia': 'La Vanguardia', '20minutos': '20minutos', 'eldiario': 'elDiario.es', 'elconfidencial': 'El Confidencial', 'larazon': 'La Razón', 'europapress': 'Europa Press', 'elespanol': 'El Español', 'huffpost': 'El HuffPost', 'okdiario': 'OKDIARIO', 'libertaddigital': 'Libertad Digital', 'elindependiente': 'El Independiente', 'infolibre': 'infoLibre', 'lasexta': 'laSexta', 'antena3': 'Antena 3 Noticias', 'newtral': 'Newtral', 'eldebate': 'El Debate', 'cope': 'COPE' }],
+  [tr`⚽ Deportes`, { 'marca': 'Marca', 'as': 'AS', 'mundodeportivo': 'Mundo Deportivo', 'sport': 'Sport', 'relevo': 'Relevo' }],
+  [tr`💶 Economía`, { 'cincodias': 'Cinco Días', 'elblogsalmon': 'El Blog Salmón' }],
+  [tr`💻 Tecnología`, { 'xataka': 'Xataka', 'genbeta': 'Genbeta', 'xatakamovil': 'Xataka Móvil', 'applesfera': 'Applesfera', 'hipertextual': 'Hipertextual', 'computerhoy': 'Computer Hoy', 'andro4all': 'Andro4all' }],
+  [tr`🔬 Ciencia`, { 'muyinteresante': 'Muy Interesante', 'xatakaciencia': 'Xataka Ciencia' }],
+  [tr`❤️ Salud`, { 'vitonica': 'Vitónica', 'saludelmundo': 'Salud (El Mundo)' }],
+  [tr`🚗 Motor`, { 'motorpasion': 'Motorpasión' }],
+  [tr`🍳 Cocina`, { 'directoalpaladar': 'Directo al Paladar' }],
+  [tr`🎬 Cine y televisión`, { 'espinof': 'Espinof', 'fotogramas': 'Fotogramas' }],
 ];
 const PAPERS = Object.assign({}, ...PAPER_GROUPS.map(g => g[1]));
 const LOW_BATTERY_LEVELS = [10, 15, 20, 25, 30, 40, 50];
@@ -87,6 +94,9 @@ const ICON = {
   battery: '<rect x="7" y="4" width="10" height="17" rx="2"/><path d="M10 2h4"/><path d="M12 9v4"/><path d="M12 16.5h.01"/>',
   pill: '<rect x="3" y="8.5" width="18" height="7" rx="3.5" transform="rotate(-35 12 12)"/><path d="M9.5 8.5l5 7"/>',
   news: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 8h10M7 12h10M7 16h6"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  backup: '<path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5"/><path d="M12 15V3M7.5 7.5L12 3l4.5 4.5M8 17.5h8"/>',
+  week: '<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M8 3v4M16 3v4M8 15l2.5 2.5L16 13"/>',
   download: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v8"/><path d="M8.5 12.5l3.5 3.5 3.5-3.5"/>'
 };
 const svg = (name, extra = '') =>
@@ -107,22 +117,22 @@ function toast(text, ms = 3500) {
 }
 
 function ago(date) {
-  if (!date) return 'nunca';
+  if (!date) return tr`nunca`;
   const s = Math.round((Date.now() - date.getTime()) / 1000);
-  if (s < 90) return 'ahora mismo';
+  if (s < 90) return tr`ahora mismo`;
   const m = Math.round(s / 60);
-  if (m < 60) return `hace ${m} min`;
+  if (m < 60) return tr`hace ${m} min`;
   const h = Math.round(m / 60);
-  if (h < 24) return `hace ${h} h`;
-  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) + ' ' +
-    date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  if (h < 24) return tr`hace ${h} h`;
+  return date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) + ' ' +
+    date.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
 }
 
 function when(date) {
   if (!date) return '';
   const today = new Date().toDateString() === date.toDateString();
-  const time = date.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
-  return today ? `Hoy ${time}` : date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }) + ' ' + time;
+  const time = date.toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  return today ? tr`Hoy ${time}` : date.toLocaleDateString(LOCALE, { day: 'numeric', month: 'short' }) + ' ' + time;
 }
 
 /** Foto elegida → JPEG (base64) de [side] px de lado mayor, sin recortar (cajas de pastillas). */
@@ -274,6 +284,8 @@ for (const p of Object.values(P)) {
       return;
     }
     p.uid = user.uid;
+    p.user = user;
+    syncAlerts();
     p.error = null;
     listenDevices(p);
     render();
@@ -281,9 +293,101 @@ for (const p of Object.values(P)) {
 }
 if (!projects.length) viewSetup();
 
+// --- Notificaciones (solo en la app del cuidador: las hace su parte nativa, Alerts.kt) ------
+
+const canAlert = () => !!window.LlamaditApp?.alertsConfig;
+
+/** Le da a la app lo que necesita para revisar los móviles estando cerrada. */
+function syncAlerts() {
+  if (!canAlert()) return;
+  const accounts = Object.values(P).filter(p => p.user?.refreshToken)
+    .map(p => ({ pid: p.pid, key: p.config.apiKey, uid: p.uid, token: p.user.refreshToken }));
+  // Hasta conocer la sesión de todas las familias no se pisa lo que ya tenía guardado.
+  if (accounts.length === projects.length) window.LlamaditApp.setAlertAccounts(JSON.stringify({ accounts, names: aliases }));
+}
+
+const alertsConfig = () => { try { return JSON.parse(window.LlamaditApp.alertsConfig()); } catch (e) { return null; } };
+
+/** Lo que ya se ve en la actividad del móvil abierto no hace falta que llegue como notificación. */
+function markAlertsSeen() {
+  const at = S.events[0]?.at;
+  if (!canAlert() || !at || document.hidden) return;
+  const iso = new Date(at.seconds * 1000).toISOString().replace(/\.\d+Z$/, `.${String(at.nanoseconds).padStart(9, '0')}Z`);
+  if (S.seenAt === iso) return;
+  S.seenAt = iso;
+  window.LlamaditApp.alertsSeen(`${S.cur.pid}/${S.cur.id}`, iso);
+}
+
+/** Al tocar una notificación se abre su móvil (en cuanto esté cargada la lista). */
+let deviceToOpen = '';
+function openFromAlert() {
+  deviceToOpen = window.LlamaditApp?.takeDeviceToOpen?.() || deviceToOpen;
+  const [pid, id] = deviceToOpen.split('/');
+  if (!id || !P[pid]?.devices.some(d => d.id === id)) return;
+  deviceToOpen = '';
+  if (S.cur?.pid !== pid || S.cur?.id !== id) openDevice(pid, id);
+  go({ name: 'device' });
+}
+window.onOpenDevice = openFromAlert;
+
+const ALERT_TIMES = { 15: tr`15 minutos`, 30: tr`30 minutos`, 60: tr`1 hora`, 120: tr`2 horas`, 240: tr`4 horas`, 360: tr`6 horas`, 720: tr`12 horas`, 1440: tr`1 día`, 0: tr`Nunca` };
+const ALERT_KINDS = {
+  sos: tr`Ha pulsado el SOS`, pills: tr`Pastillas sin tomar`, stock: tr`Quedan pocas pastillas`, battery: tr`Batería baja`,
+  home: tr`Volver a casa: ha salido o ha llegado`, offline: tr`El móvil lleva 6 horas sin dar señales`
+};
+
+/** Cada cuánto se revisan los móviles y de qué se avisa. */
+function viewAlerts() {
+  const c = alertsConfig();
+  if (!c) return viewHome();
+  const last = c.lastCheck ? new Date(c.lastCheck) : null;
+  app.innerHTML = `${top(tr`Notificaciones`, 'home')}
+    ${c.allowed ? '' : `<div class="card">
+      <p class="warn">${tr`Android no deja que esta app te mande notificaciones.`}</p>
+      <button class="btn green" id="allow">${tr`Permitirlas`}</button>
+    </div>`}
+    <div class="card">
+      <label class="field">${tr`Revisar los móviles cada`}<select id="every">${[15, 30, 60, 120, 240, 360, 720, 1440, 0].map(m => `<option value="${m}" ${m === c.minutes ? 'selected' : ''}>${ALERT_TIMES[m]}</option>`).join('')}</select></label>
+      <p class="hint">${tr`Aunque la app esté cerrada, mira si ha pasado algo en tus móviles y te avisa. Cuanto más a menudo, antes te enteras y algo más de batería gasta. Android puede retrasarlo un poco.`}</p>
+      ${c.minutes ? `<button class="btn" id="now">${tr`Revisar ahora`}</button>` : ''}
+      ${last ? `<p class="hint">${tr`Última revisión: ${esc(when(last))}`}</p>` : ''}
+      ${c.failed ? `<p class="warn">${tr`La última vez no se pudo conectar con alguna familia. Se volverá a intentar.`}</p>` : ''}
+      <p class="warn">${tr`Para una emergencia no cuentes con estas notificaciones: el SOS llama por teléfono y manda un SMS en el momento.`}</p>
+    </div>
+    ${c.minutes && !c.unrestricted ? `<div class="card">
+      <p class="hint">${tr`Si abres poco esta app, Android retrasa las revisiones para ahorrar batería. Puedes pedirle que no lo haga.`}</p>
+      <button class="btn" id="bg">${tr`Permitir en segundo plano`}</button>
+    </div>` : ''}
+    ${c.minutes ? `<div class="label">${tr`De qué te avisa`}</div>
+    <div class="card">${Object.entries(ALERT_KINDS).map(([k, text]) => switchRow('ak' + k, text, c.kinds.includes(k))).join('')}</div>` : ''}`;
+  bind();
+  const save = o => window.LlamaditApp.setAlerts(JSON.stringify(o));
+  $('#allow')?.addEventListener('click', () => window.LlamaditApp.allowAlerts());
+  $('#bg')?.addEventListener('click', () => window.LlamaditApp.allowBackground());
+  $('#every').onchange = e => { save({ minutes: Number(e.target.value) }); render(true); };
+  $('#now')?.addEventListener('click', () => { S.checkingAlerts = true; toast(tr`Revisando los móviles…`, 0); window.LlamaditApp.checkAlerts(); });
+  Object.keys(ALERT_KINDS).forEach(k => $('#ak' + k) && ($('#ak' + k).onchange = () =>
+    save({ kinds: Object.keys(ALERT_KINDS).filter(x => $('#ak' + x).checked) })));
+}
+window.onAlertsChanged = n => {
+  if (n !== null && S.checkingAlerts) {
+    S.checkingAlerts = false;
+    toast(n < 0 ? tr`No se ha podido revisar. Comprueba la conexión.` : n ? tr`Hay avisos nuevos: están en las notificaciones` : tr`Nada nuevo`);
+  }
+  if (S.view.name === 'alerts') render(true);
+};
+
+/** Resumen de los avisos para la portada. */
+function alertsSummary() {
+  const c = alertsConfig();
+  if (!c) return ['', false];
+  if (!c.allowed) return [tr`Android no las permite`, true];
+  return c.minutes ? [tr`Cada ${ALERT_TIMES[c.minutes]}`, false] : [tr`Desactivadas`, true];
+}
+
 /** Quita un proyecto de este navegador (los móviles no cambian). */
 function forgetProject(pid) {
-  if (!confirm(`¿Quitar la familia «${projectName(pid)}» de esta app? Dejarás de ver sus móviles hasta volver a poner los datos del proyecto.`)) return;
+  if (!confirm(tr`¿Quitar la familia «${projectName(pid)}» de esta app? Dejarás de ver sus móviles hasta volver a poner los datos del proyecto.`)) return;
   saveProjects(projects.filter(c => c.projectId !== pid));
   localStorage.removeItem('device');
   location.reload();
@@ -293,40 +397,82 @@ function forgetProject(pid) {
 function viewSetup() {
   const adding = projects.length > 0;
   if (adding) S.view.form = true;
-  app.innerHTML = `${top(adding ? 'Añadir una familia' : 'LlamaditApp · Cuidador', adding ? 'home' : '')}
+  app.innerHTML = `${top(adding ? tr`Añadir una familia` : tr`LlamaditApp · Cuidador`, adding ? 'home' : '')}
     <div class="card">
-      <p class="hint">Para gestionar a distancia el móvil de una persona, su familia necesita su propio
-      <b>proyecto de Firebase</b> (de Google, gratuito). Los datos se guardan ahí, en la cuenta de la familia:
-      ni LlamaditApp ni nadie más puede verlos.</p>
-      <p class="hint">Si no lo tenéis, créalo siguiendo la <a href="${GUIDE_URL}" target="_blank" rel="noopener">guía paso a paso</a> (unos 15 minutos).
-      Si otro cuidador ya lo tiene, pídele su enlace de invitación y pégalo aquí.</p>
-      ${adding ? '<p class="hint">Si los móviles son de la misma familia, no hace falta: vincúlalos al mismo proyecto con <b>Añadir un móvil</b>.</p>' : ''}
+      <p class="hint">${tr`Para gestionar a distancia el móvil de una persona, su familia necesita su propio <b>proyecto de Firebase</b> (de Google, gratuito). Los datos se guardan ahí, en la cuenta de la familia: ni LlamaditApp ni nadie más puede verlos.`}</p>
+      ${adding ? `<p class="hint">${tr`Si los móviles son de la misma familia, no hace falta: vincúlalos al mismo proyecto con <b>Añadir un móvil</b>.`}</p>` : ''}
     </div>
+    ${googleSetupAvailable() ? `<div class="card">
+      <div class="label" style="margin-top:0">${tr`Crearlo ahora con tu cuenta de Google`}</div>
+      <p class="hint">${tr`LlamaditApp crea el proyecto en tu cuenta de Google en un par de minutos. Solo tienes que elegir la cuenta y dar permiso.`}</p>
+      <label class="field">${tr`Nombre de la familia`}<input id="fam" type="text" maxlength="20" placeholder="${tr`Por ejemplo, García`}"></label>
+      <button class="btn primary" id="google">${pendingSetup() ? tr`Seguir creando el proyecto` : tr`Conectar con Google`}</button>
+    </div>
+    <div class="label">${tr`O, si ya tenéis proyecto`}</div>` : ''}
     <div class="card">
-      <label class="field">Datos del proyecto (la configuración de la app web que da Firebase) o enlace de invitación
+      ${googleSetupAvailable() ? '' : `<p class="hint">${tr`Si no lo tenéis, créalo siguiendo la <a href="${GUIDE_URL}" target="_blank" rel="noopener">guía paso a paso</a> (unos 15 minutos).`}</p>`}
+      <p class="hint">${tr`Si otro cuidador ya lo tiene, pídele su enlace de invitación y pégalo aquí.`}</p>
+      <label class="field">${tr`Datos del proyecto (la configuración de la app web que da Firebase) o enlace de invitación`}
         <textarea id="cfg" rows="8" spellcheck="false" placeholder="const firebaseConfig = {&#10;  apiKey: &quot;…&quot;,&#10;  projectId: &quot;…&quot;,&#10;  appId: &quot;…&quot;&#10;};"></textarea></label>
-      <button class="btn primary" id="save">Guardar</button>
+      <button class="btn primary" id="save">${tr`Guardar`}</button>
       <p class="warn" id="err" hidden></p>
-      <p class="hint">Se guardan solo en este dispositivo.</p>
+      <p class="hint">${tr`Se guardan solo en este dispositivo.`}</p>
     </div>`;
   if (adding) bind();
+  $('#google')?.addEventListener('click', () => googleSetup($('#fam').value.trim()));
   $('#save').onclick = () => {
     const parsed = parseConfig($('#cfg').value);
     if (!parsed) {
-      $('#err').textContent = 'No se encuentran apiKey, projectId y appId. Copia el bloque entero de la consola de Firebase, o el enlace de invitación completo.';
+      $('#err').textContent = tr`No se encuentran apiKey, projectId y appId. Copia el bloque entero de la consola de Firebase, o el enlace de invitación completo.`;
       $('#err').hidden = false;
       return;
     }
-    const same = projects.find(c => c.projectId === parsed.projectId);
-    const list = projects.filter(c => c !== same);
-    parsed.appName = same?.appName || (list.some(x => x.appName === DEFAULT_APP) ? parsed.projectId : DEFAULT_APP);
-    list.push(parsed);
-    saveProjects(list);
-    location.reload();
+    addProjectConfig(parsed);
   };
 }
 
+/** Guarda los datos de un proyecto (pegados o recién creados) y vuelve a empezar con él. */
+function addProjectConfig(parsed) {
+  const same = projects.find(c => c.projectId === parsed.projectId);
+  const list = projects.filter(c => c !== same);
+  parsed.appName = same?.appName || (list.some(x => x.appName === DEFAULT_APP) ? parsed.projectId : DEFAULT_APP);
+  list.push(parsed);
+  saveProjects(list);
+  location.reload();
+}
+
+/** "Conectar con Google": pide permiso y crea el proyecto de la familia enseñando cada paso. */
+async function googleSetup(family) {
+  const adding = projects.length > 0;
+  S.view = { name: 'setup', form: true };
+  const state = {};
+  const draw = (error) => {
+    app.innerHTML = `${top(tr`Creando el proyecto`, '')}
+      <div class="card steps">
+        ${STEPS.map(([k, t]) => `<div class="step ${state[k] || ''}"><span class="mark">${state[k] === 'ok' ? '✓' : state[k] === 'run' ? '…' : ''}</span>${esc(t)}</div>`).join('')}
+      </div>
+      ${error ? `<div class="card"><p class="warn">${esc(error)}</p>
+        <button class="btn primary" id="retry">${tr`Volver a probar`}</button>
+        <button class="btn" id="cancel">${tr`Volver`}</button></div>`
+        : `<p class="hint center">${tr`No cierres la app hasta que acabe (suele tardar uno o dos minutos).`}</p>`}`;
+    $('#retry')?.addEventListener('click', () => googleSetup(family));
+    $('#cancel')?.addEventListener('click', () => { S.view = { name: adding ? 'setup' : 'home' }; viewSetup(); });
+  };
+  draw();
+  try {
+    const token = await getGoogleToken();
+    const config = await createFamilyProject(token, family, (k, st) => { state[k] = st; draw(); });
+    toast(tr`Proyecto creado`);
+    addProjectConfig(config);
+  } catch (e) {
+    console.warn('googleSetup', e);
+    for (const k in state) if (state[k] === 'run') state[k] = 'fail';
+    draw(setupErrorText(e));
+  }
+}
+
 function listenDevices(p) {
+  clearTimeout(p.retryTimer);
   p.devicesUnsub?.();
   p.devicesUnsub = onSnapshot(query(collection(p.db, 'devices'), where('caregivers', 'array-contains', p.uid)), snap => {
     const before = new Set(p.devices.map(d => d.id));
@@ -334,10 +480,13 @@ function listenDevices(p) {
     // Un móvil nuevo mientras se enseña el QR: acaba de aceptar la invitación.
     const added = S.view.name === 'link' && S.view.pid === p.pid && p.loaded && p.devices.find(d => !before.has(d.id));
     p.loaded = true;
+    p.error = null;
+    p.deniedAt = null;
     listenLastEvents(p);
+    openFromAlert();
     if (added) {
       clearInterval(S.linkTimer);
-      toast('Móvil vinculado ✓');
+      toast(tr`Móvil vinculado ✓`);
       openDevice(p.pid, added.id);
       render(true);
       return;
@@ -347,7 +496,18 @@ function listenDevices(p) {
       S.view = { name: 'home' };
     }
     render();
-  }, e => { p.error = e.code || e.message; render(); });
+  }, e => {
+    // En un proyecto recién creado, Google tarda un poco en aplicar las reglas y hasta entonces
+    // lo niega todo: se sigue probando, y solo se enseña el error si pasan dos minutos.
+    if (e.code === 'permission-denied') {
+      p.deniedAt ||= Date.now();
+      const waiting = Date.now() - p.deniedAt < 2 * 60000;
+      p.retryTimer = setTimeout(() => listenDevices(p), waiting ? 5000 : 30000);
+      if (waiting) return;
+    }
+    p.error = e.code || e.message;
+    render();
+  });
 }
 
 /** Lo último que ha pasado en cada móvil (para avisar de un SOS en la portada). */
@@ -414,10 +574,10 @@ async function sendTo(pid, id, type, args = {}, { quiet = false, timeout = 25000
   const ref = await addDoc(collection(p.db, 'devices', id, 'commands'), {
     type, args, by: p.uid, status: 'pending', at: serverTimestamp()
   });
-  if (!quiet) toast('Enviado al móvil…', 0);
+  if (!quiet) toast(tr`Enviado al móvil…`, 0);
   return new Promise((resolve, reject) => {
     const slow = setTimeout(() => {
-      if (!quiet) toast('El móvil no responde ahora. Se hará en cuanto tenga conexión.', 6000);
+      if (!quiet) toast(tr`El móvil no responde ahora. Se hará en cuanto tenga conexión.`, 6000);
     }, timeout);
     const stop = onSnapshot(ref, snap => {
       const c = snap.data();
@@ -425,10 +585,10 @@ async function sendTo(pid, id, type, args = {}, { quiet = false, timeout = 25000
       clearTimeout(slow);
       stop();
       if (c.status === 'done') {
-        if (!quiet) toast('Hecho ✓');
+        if (!quiet) toast(tr`Hecho ✓`);
         resolve(c.result || {});
       } else {
-        if (!quiet) toast('No se ha podido: ' + (c.error || 'error'), 6000);
+        if (!quiet) toast(tr`No se ha podido: ${c.error || 'error'}`, 6000);
         reject(new Error(c.error));
       }
     });
@@ -460,19 +620,19 @@ function render(force = false) {
     personForm: viewPersonForm, sos: viewSos, screen: viewScreen, locate: viewLocate, house: viewHouse,
     exercises: viewExercises, radio: viewRadio, connection: viewConnection, settings: viewSettings, where: viewWhere,
     battery: viewBattery, pills: viewPills, pillForm: viewPillForm, pillHistory: viewPillHistory, news: viewNews,
-    update: viewUpdate, setup: viewSetup
+    update: viewUpdate, setup: viewSetup, alerts: viewAlerts, week: viewWeek, backup: viewBackup
   };
-  const free = ['home', 'link', 'share', 'setup'].includes(v.name);
+  const free = ['home', 'link', 'share', 'setup', 'alerts'].includes(v.name);
   if (!free && !S.cur) return viewHome();
   if (S.cur && !S.device && !free) {
-    app.innerHTML = '<p class="loading">Conectando con el móvil…</p>';
+    app.innerHTML = `<p class="loading">${tr`Conectando con el móvil…`}</p>`;
     return;
   }
   (views[v.name] || viewHome)();
 }
 
 function top(title, back) {
-  return `<div class="top">${back ? `<button class="nav" data-go="${back}" aria-label="Atrás">${svg('back')}</button>` : ''}<h1>${esc(title)}</h1></div>`;
+  return `<div class="top">${back ? `<button class="nav" data-go="${back}" aria-label="${tr`Atrás`}">${svg('back')}</button>` : ''}<h1>${esc(title)}</h1></div>`;
 }
 
 function bind() {
@@ -495,24 +655,48 @@ function deviceAlerts(d, last) {
   const s = d.data.state || {};
   const out = [];
   const lastAt = last?.at?.toDate?.();
-  if (last?.type === 'sos' && lastAt && Date.now() - lastAt.getTime() < 24 * 3600000) out.push([`¡SOS! ${when(lastAt)}`, 'bad']);
+  if (last?.type === 'sos' && lastAt && Date.now() - lastAt.getTime() < 24 * 3600000) out.push([tr`¡SOS! ${when(lastAt)}`, 'bad']);
   const seen = s.lastSeen?.toDate?.();
-  if (!seen || Date.now() - seen.getTime() > 3 * 3600000) out.push([`Sin conexión ${seen ? ago(seen) : ''}`.trim(), 'warn']);
+  if (!seen || Date.now() - seen.getTime() > 3 * 3600000) out.push([seen ? tr`Sin conexión ${ago(seen)}` : tr`Sin conexión`, 'warn']);
   const b = s.battery;
-  if (b && !b.charging && b.percent <= (s.lowBattery?.percent || 20)) out.push([`Batería baja: ${b.percent} %`, 'bad']);
-  if (s.kiosk === 'paused' || s.kiosk === 'session') out.push(['Modo quiosco en pausa', 'warn']);
-  if (s.kiosk === 'off') out.push(['Sin modo quiosco', 'warn']);
+  if (b && !b.charging && b.percent <= (s.lowBattery?.percent || 20)) out.push([tr`Batería baja: ${b.percent} %`, 'bad']);
+  if (s.kiosk === 'paused' || s.kiosk === 'session') out.push([tr`Modo quiosco en pausa`, 'warn']);
+  if (s.kiosk === 'off') out.push([tr`Sin modo quiosco`, 'warn']);
   if (s.pills?.enabled) {
     const w = pillWeek(s.pills);
     const n = w.total - w.taken;
-    if (n > 0) out.push([`${n} ${n === 1 ? 'toma' : 'tomas'} de pastillas sin hacer en 7 días`, 'warn']);
+    if (n > 0) out.push([n === 1 ? tr`1 toma de pastillas sin hacer en 7 días` : tr`${n} tomas de pastillas sin hacer en 7 días`, 'warn']);
+    if ((s.pills.doses || []).some(x => x.low)) out.push([tr`Quedan pocas pastillas`, 'warn']);
   }
-  if (s.update?.status === 'available') out.push([`Versión nueva: ${s.update.available?.versionName || ''}`, 'warn']);
-  if (s.update?.status === 'error') out.push(['No se ha podido actualizar', 'warn']);
+  if (s.update?.status === 'available') out.push([tr`Versión nueva: ${s.update.available?.versionName || ''}`, 'warn']);
+  if (s.update?.status === 'error') out.push([tr`No se ha podido actualizar`, 'warn']);
   return out;
 }
 
-const deviceName = d => d.data.state?.name || 'Sin nombre';
+// Alias que cada cuidador pone a sus móviles para distinguirlos ("Abuela Rosa · Sevilla").
+// Se guardan solo aquí (localStorage): no cambian el nombre para los demás cuidadores.
+let aliases = {};
+try { aliases = JSON.parse(localStorage.getItem('aliases') || '{}') || {}; } catch (e) { aliases = {}; }
+const aliasKey = (pid, id) => `${pid}/${id}`;
+const aliasOf = d => aliases[aliasKey(d.pid, d.id)] || '';
+function setAlias(pid, id, text) {
+  const t = (text || '').trim().slice(0, 40);
+  if (t) aliases[aliasKey(pid, id)] = t; else delete aliases[aliasKey(pid, id)];
+  localStorage.setItem('aliases', JSON.stringify(aliases));
+  syncAlerts();
+}
+const deviceName = d => aliasOf(d) || d.data.state?.name || tr`Sin nombre`;
+
+/** Pide el alias de un móvil (vacío = volver al nombre que tiene en el móvil). */
+function renameDevice(pid, id) {
+  const d = P[pid]?.devices.find(x => x.id === id);
+  if (!d) return;
+  const real = d.data.state?.name || '';
+  const text = prompt(tr`Nombre en tu lista (solo lo ves tú).` + (real ? ' ' + tr`Vacío = «${real}».` : ''), aliasOf(d));
+  if (text === null) return;
+  setAlias(pid, id, text);
+  render(true);
+}
 
 /** Móviles con una versión nueva de LlamaditApp esperando a que el cuidador la instale. */
 const updatable = () => allDevices().filter(d => d.data.state?.update?.status === 'available');
@@ -549,58 +733,68 @@ function viewHome() {
     const name = deviceName(d);
     const hue = [...d.id].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0);
     const photo = `<span class="av" style="background:hsl(${hue} 45% 42%)">${esc(name.trim().charAt(0).toUpperCase() || '?')}</span>`;
-    return `<div class="dev-card ${alerts.some(x => x[1] === 'bad') ? 'lvl-bad' : alerts.length ? 'lvl-warn' : ''}">
+    return `<div class="dev-card ${S.editList ? 'editing' : ''} ${alerts.some(x => x[1] === 'bad') ? 'lvl-bad' : alerts.length ? 'lvl-warn' : ''}">
       <button class="dev-main" data-dev="${esc(d.pid)}/${esc(d.id)}">
         ${photo}
         <span class="dev-text">
           <span class="dev-name">${esc(deviceName(d))}</span>
-          <span class="dev-sub"><span class="dot" style="background:${online ? '#2E7D32' : '#F9A825'}"></span>${online ? 'Conectado' : 'Visto ' + esc(ago(seen))}${b ? ` · 🔋 ${b.percent} %${b.charging ? ' ⚡' : ''}` : ''}</span>
-          ${families > 1 ? `<span class="dev-fam">Familia: ${esc(projectName(d.pid))}</span>` : ''}
-          ${alerts.length ? alerts.map(([t, k]) => `<span class="dev-alert ${k}">${esc(t)}</span>`).join('') : '<span class="dev-ok">Todo bien</span>'}
+          <span class="dev-sub"><span class="dot" style="background:${online ? '#2E7D32' : '#F9A825'}"></span>${online ? tr`Conectado` : tr`Visto ${esc(ago(seen))}`}${b ? ` · 🔋 ${b.percent} %${b.charging ? ' ⚡' : ''}` : ''}</span>
+          ${aliasOf(d) && s.name && s.name !== aliasOf(d) ? `<span class="dev-fam">${tr`En el móvil: ${esc(s.name)}`}</span>` : ''}
+          ${families > 1 ? `<span class="dev-fam">${tr`Familia: ${esc(projectName(d.pid))}`}</span>` : ''}
+          ${alerts.length ? alerts.map(([t, k]) => `<span class="dev-alert ${k}">${esc(t)}</span>`).join('') : `<span class="dev-ok">${tr`Todo bien`}</span>`}
         </span>${S.editList ? '' : svg('chev', 'class="chev"')}
       </button>
-      ${S.editList ? `<button class="btn danger small" data-del="${esc(d.pid)}/${esc(d.id)}">Quitar</button>` : ''}
+      ${S.editList ? `<div class="row2 dev-edit">
+        <button class="btn small" data-ren="${esc(d.pid)}/${esc(d.id)}">${tr`Cambiar el nombre`}</button>
+        <button class="btn danger small" data-del="${esc(d.pid)}/${esc(d.id)}">${tr`Quitar`}</button>
+      </div>` : ''}
     </div>`;
   };
 
-  app.innerHTML = `${top('Mis móviles')}
+  app.innerHTML = `${top(tr`Mis móviles`)}
     ${own ? `<div class="card">
-      <p class="warn">Hay una versión nueva de esta app del cuidador: ${esc(own.versionName)}</p>
+      <p class="warn">${tr`Hay una versión nueva de esta app del cuidador: ${esc(own.versionName)}`}</p>
       ${own.notes ? `<p class="hint">${esc(own.notes)}</p>` : ''}
-      <button class="btn green" id="ownupd">Actualizar esta app</button>
+      <button class="btn green" id="ownupd">${tr`Actualizar esta app`}</button>
     </div>` : ''}
     ${devices.length ? `<div class="summary">
-        <div><b>${devices.length}</b><span>${devices.length === 1 ? 'móvil' : 'móviles'}</span></div>
-        <div class="${attention ? 'att' : ''}"><b>${attention}</b><span>con avisos</span></div>
-        <div class="${upd.length ? 'att' : ''}"><b>${upd.length}</b><span>por actualizar</span></div>
+        <div><b>${devices.length}</b><span>${devices.length === 1 ? tr`móvil` : tr`móviles`}</span></div>
+        <div class="${attention ? 'att' : ''}"><b>${attention}</b><span>${tr`con avisos`}</span></div>
+        <div class="${upd.length ? 'att' : ''}"><b>${upd.length}</b><span>${tr`por actualizar`}</span></div>
       </div>` : ''}
     ${upd.length ? `<div class="card">
-      <p class="warn">${upd.length === 1 ? `El móvil de ${esc(deviceName(upd[0]))} tiene` : `${upd.length} móviles tienen`} una versión nueva de LlamaditApp.</p>
-      <button class="btn green" id="updall">${upd.length === 1 ? 'Actualizarlo' : `Actualizar los ${upd.length}`}</button>
+      <p class="warn">${upd.length === 1 ? tr`El móvil de ${esc(deviceName(upd[0]))} tiene una versión nueva de LlamaditApp.` : tr`${upd.length} móviles tienen una versión nueva de LlamaditApp.`}</p>
+      <button class="btn green" id="updall">${upd.length === 1 ? tr`Actualizarlo` : tr`Actualizar los ${upd.length}`}</button>
     </div>` : ''}
     ${devices.length ? withAlerts.map(card).join('')
-      : `<div class="card"><p class="hint">${loading ? 'Conectando…' : 'Todavía no has vinculado ningún móvil.'}</p></div>`}
-    <button class="btn primary" id="link">${svg('plus', 'class="ico"')}Añadir un móvil</button>
+      : `<div class="card"><p class="hint">${loading ? tr`Conectando…` : tr`Todavía no has vinculado ningún móvil.`}</p></div>`}
+    <button class="btn primary" id="link">${svg('plus', 'class="ico"')}${tr`Añadir un móvil`}</button>
     ${devices.length ? `<div class="row2">
-      <button class="btn" id="edit">${S.editList ? 'Terminar' : 'Quitar móviles'}</button>
-      <button class="btn" id="checkall">Buscar actualizaciones</button>
+      <button class="btn" id="edit">${S.editList ? tr`Terminar` : tr`Editar la lista`}</button>
+      <button class="btn" id="checkall">${tr`Buscar actualizaciones`}</button>
     </div>` : ''}
-    <div class="label">${families === 1 ? 'Familia (proyecto de Firebase)' : 'Familias (proyectos de Firebase)'}</div>
+    ${canAlert() ? (([sub, warn]) => `<button class="section-row" data-go="alerts">
+      <span class="icon" style="background:#EF6C00">${svg('bell')}</span>
+      <span class="text"><span class="title">${tr`Notificaciones`}</span><span class="sub ${warn ? 'warn' : ''}">${esc(sub)}</span></span>${svg('chev', 'class="chev"')}
+    </button>`)(alertsSummary()) : ''}
+    <div class="label">${families === 1 ? tr`Familia (proyecto de Firebase)` : tr`Familias (proyectos de Firebase)`}</div>
     ${projects.map(c => {
       const p = P[c.projectId];
       const n = p.devices.length;
       return `<div class="card fam">
-        <div class="fam-head"><b>${esc(c.projectId)}</b><span class="hint">${p.error ? '' : `${n} ${n === 1 ? 'móvil' : 'móviles'}`}</span></div>
-        ${p.error ? `<p class="warn">No se puede conectar: ${esc(p.error)}. Comprueba el acceso anónimo y los datos del proyecto (<a href="${GUIDE_URL}" target="_blank" rel="noopener">guía</a>).</p>` : ''}
+        <div class="fam-head"><b>${esc(c.projectId)}</b><span class="hint">${p.error ? '' : !p.loaded ? tr`Conectando…` : n === 1 ? tr`1 móvil` : tr`${n} móviles`}</span></div>
+        ${p.error ? `<p class="warn">${tr`No se puede conectar: ${esc(p.error)}. Comprueba el acceso anónimo y los datos del proyecto (<a href="${GUIDE_URL}" target="_blank" rel="noopener">guía</a>).`}</p>` : ''}
         <div class="row2">
-          <button class="btn" data-share="${esc(c.projectId)}">Invitar a otro cuidador</button>
-          <button class="btn" data-forget="${esc(c.projectId)}">Quitar</button>
+          <button class="btn" data-share="${esc(c.projectId)}">${tr`Invitar a otro cuidador`}</button>
+          <button class="btn" data-forget="${esc(c.projectId)}">${tr`Quitar`}</button>
         </div>
       </div>`;
     }).join('')}
-    <button class="btn" id="addfam">Añadir otra familia</button>
-    ${window.LlamaditApp?.appVersion ? `<p class="hint center">App del cuidador ${esc(window.LlamaditApp.appVersion())} · <a href="#" id="owncheck">buscar actualizaciones</a></p>` : ''}`;
+    <button class="btn" id="addfam">${tr`Añadir otra familia`}</button>
+    ${window.LlamaditApp?.appVersion ? `<p class="hint center">${tr`App del cuidador`} ${esc(window.LlamaditApp.appVersion())} · <a href="#" id="owncheck">${tr`buscar actualizaciones`}</a></p>` : ''}
+    <label class="field lang">${svg('globe', 'class="ico"')}<select id="lang" aria-label="${tr`Idioma`}">${Object.entries(LANGS).map(([k, n]) => `<option value="${k}" ${k === LANG ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 
+  bind();
   app.querySelectorAll('[data-dev]').forEach(b => b.onclick = () => {
     const [pid, id] = b.dataset.dev.split('/');
     S.editList = false;
@@ -609,8 +803,10 @@ function viewHome() {
     scrollTo(0, 0);
   });
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => removeDevice(...b.dataset.del.split('/')));
+  app.querySelectorAll('[data-ren]').forEach(b => b.onclick = () => renameDevice(...b.dataset.ren.split('/')));
   app.querySelectorAll('[data-share]').forEach(b => b.onclick = () => go({ name: 'share', form: true, pid: b.dataset.share }));
   app.querySelectorAll('[data-forget]').forEach(b => b.onclick = () => forgetProject(b.dataset.forget));
+  $('#lang').onchange = e => setLang(e.target.value);
   $('#link').onclick = () => go({ name: 'link', form: true, pid: projects.length === 1 ? projects[0].projectId : null });
   $('#addfam').onclick = () => { S.view = { name: 'setup' }; viewSetup(); };
   $('#edit')?.addEventListener('click', () => { S.editList = !S.editList; render(true); });
@@ -624,13 +820,13 @@ function viewHome() {
 async function removeDevice(pid, id) {
   const p = P[pid];
   const d = p?.devices.find(x => x.id === id);
-  if (!d || !confirm(`¿Quitar el móvil de ${deviceName(d)} de tu lista? Dejarás de gestionarlo; para volver habrá que vincularlo otra vez con un código QR. El móvil sigue funcionando igual.`)) return;
+  if (!d || !confirm(tr`¿Quitar el móvil de ${deviceName(d)} de tu lista? Dejarás de gestionarlo; para volver habrá que vincularlo otra vez con un código QR. El móvil sigue funcionando igual.`)) return;
   try {
     await updateDoc(doc(p.db, 'devices', id), { caregivers: arrayRemove(p.uid), ['caregiverNames.' + p.uid]: deleteField() });
     if (S.cur?.pid === pid && S.cur?.id === id) closeDevice();
-    toast('Móvil quitado de tu lista');
+    toast(tr`Móvil quitado de tu lista`);
   } catch (e) {
-    toast('No se ha podido quitar: ' + (e.code || e.message), 6000);
+    toast(tr`No se ha podido quitar: ${e.code || e.message}`, 6000);
   }
 }
 
@@ -639,23 +835,23 @@ function updateAll() {
   const list = updatable();
   if (!list.length) return;
   const names = list.map(deviceName).join(', ');
-  if (!confirm(`¿Actualizar LlamaditApp en ${list.length === 1 ? 'el móvil de ' + names : 'estos móviles: ' + names}? Se cerrará un momento y volverá a abrirse sola. Si alguno está en una llamada, esperará a que cuelgue.`)) return;
-  toast(`Enviado a ${list.length} ${list.length === 1 ? 'móvil' : 'móviles'}…`, 0);
+  if (!confirm(tr`¿Actualizar LlamaditApp en estos móviles: ${names}? Se cerrará un momento y volverá a abrirse sola. Si alguno está en una llamada, esperará a que cuelgue.`)) return;
+  toast(list.length === 1 ? tr`Enviado a 1 móvil…` : tr`Enviado a ${list.length} móviles…`, 0);
   Promise.allSettled(list.map(d => sendTo(d.pid, d.id, 'installUpdate', {}, { quiet: true, timeout: 40000 })))
     .then(r => {
       const ok = r.filter(x => x.status === 'fulfilled').length;
-      toast(ok === list.length ? 'Actualizando ✓ Verás el progreso en cada móvil.' : `Actualizando ${ok} de ${list.length}. Los demás lo harán en cuanto tengan conexión.`, 6000);
+      toast(ok === list.length ? tr`Actualizando ✓ Verás el progreso en cada móvil.` : tr`Actualizando ${ok} de ${list.length}. Los demás lo harán en cuanto tengan conexión.`, 6000);
     });
 }
 
 /** Pide a todos los móviles que miren ahora si hay una versión nueva. */
 function checkAll() {
   const list = allDevices();
-  toast('Buscando actualizaciones…', 0);
+  toast(tr`Buscando actualizaciones…`, 0);
   Promise.allSettled(list.map(d => sendTo(d.pid, d.id, 'checkUpdate', {}, { quiet: true, timeout: 40000 })))
     .then(r => {
       const found = r.filter(x => x.status === 'fulfilled' && x.value?.available).length;
-      toast(found ? `${found} ${found === 1 ? 'móvil tiene' : 'móviles tienen'} una versión nueva` : 'Todos tienen la última versión', 5000);
+      toast(found === 1 ? tr`1 móvil tiene una versión nueva` : found ? tr`${found} móviles tienen una versión nueva` : tr`Todos tienen la última versión`, 5000);
     });
 }
 
@@ -707,15 +903,15 @@ function viewLink() {
   const backTo = S.cur ? 'device' : 'home';
   if (!v.pid && projects.length === 1) v.pid = projects[0].projectId;
   const p = P[v.pid];
-  app.innerHTML = `${top('Añadir un móvil', backTo)}
+  app.innerHTML = `${top(tr`Añadir un móvil`, backTo)}
     ${projects.length > 1 ? `<div class="card">
-      <p class="hint">¿De qué familia es el móvil? Los móviles de la misma familia van en su mismo proyecto.</p>
+      <p class="hint">${tr`¿De qué familia es el móvil? Los móviles de la misma familia van en su mismo proyecto.`}</p>
       ${projects.map(c => `<label class="radio-row"><input type="radio" name="fam" value="${esc(c.projectId)}" ${c.projectId === v.pid ? 'checked' : ''}>${esc(c.projectId)}</label>`).join('')}
-      <button class="btn" id="newfam">Es de otra familia</button>
-    </div>` : `<div class="card"><p class="hint">Se añadirá a la familia <b>${esc(projects[0].projectId)}</b>. Si es de otra familia, <a href="#" id="newfam">añade antes su proyecto</a>.</p></div>`}
+      <button class="btn" id="newfam">${tr`Es de otra familia`}</button>
+    </div>` : `<div class="card"><p class="hint">${tr`Se añadirá a la familia <b>${esc(projects[0].projectId)}</b>. Si es de otra familia, <a href="#" id="newfam">añade antes su proyecto</a>.`}</p></div>`}
     <div class="card">
-      <label class="field">Tu nombre (lo verá en el móvil de la persona)<input id="me" type="text" maxlength="40" value="${esc(localStorage.getItem('me') || '')}"></label>
-      <button class="btn primary" id="go">Crear el código QR</button>
+      <label class="field">${tr`Tu nombre (lo verá en el móvil de la persona)`}<input id="me" type="text" maxlength="40" value="${esc(localStorage.getItem('me') || '')}"></label>
+      <button class="btn primary" id="go">${tr`Crear el código QR`}</button>
       <p class="warn" id="err" hidden></p>
     </div>
     <div id="qr"></div>`;
@@ -725,7 +921,7 @@ function viewLink() {
   $('#go').onclick = async () => {
     const p = P[v.pid];
     if (!p) {
-      $('#err').textContent = 'Elige primero de qué familia es el móvil.';
+      $('#err').textContent = tr`Elige primero de qué familia es el móvil.`;
       $('#err').hidden = false;
       return;
     }
@@ -739,7 +935,7 @@ function viewLink() {
     try {
       await setDoc(doc(p.db, 'invites', token), { caregiver: p.uid, name, expires: Timestamp.fromMillis(expires) });
     } catch (e) {
-      $('#err').textContent = 'No se ha podido crear el código: ' + (e.code || e.message) + '. Comprueba la conexión y las reglas del proyecto (guía).';
+      $('#err').textContent = tr`No se ha podido crear el código: ${e.code || e.message}. Comprueba la conexión y las reglas del proyecto (guía).`;
       $('#err').hidden = false;
       $('#go').disabled = false;
       return;
@@ -748,11 +944,10 @@ function viewLink() {
     $('#qr').innerHTML = `<div class="card qr-card">
         <div class="qr">${qrSvg(payload)}</div>
         <p class="hint" id="left"></p>
-        <p class="hint">En el móvil de la persona: mantén pulsado el reloj 5 segundos, escribe el PIN, entra en
-        <b>Gestión a distancia</b> y pulsa <b>Hacer una foto al código QR</b>. Enfoca este código.</p>
-        <p class="hint">Si no estás junto a ella, haz una captura de esta pantalla, mándala al móvil de la persona y allí usa <b>Elegir una foto del código QR</b>.</p>
+        <p class="hint">${tr`En el móvil de la persona: mantén pulsado el reloj 5 segundos, escribe el PIN, entra en <b>Gestión a distancia</b> y pulsa <b>Hacer una foto al código QR</b>. Enfoca este código.`}</p>
+        <p class="hint">${tr`Si no estás junto a ella, haz una captura de esta pantalla, mándala al móvil de la persona y allí usa <b>Elegir una foto del código QR</b>.`}</p>
       </div>`;
-    $('#go').textContent = 'Crear otro código';
+    $('#go').textContent = tr`Crear otro código`;
     $('#go').disabled = false;
     let polls = 0;
     const tick = () => {
@@ -764,7 +959,7 @@ function viewLink() {
       const s = Math.max(0, Math.round((expires - Date.now()) / 1000));
       const left = $('#left');
       if (!left) return clearInterval(S.linkTimer);
-      left.textContent = s ? `Vale ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} más.` : 'Este código ha caducado. Crea otro.';
+      left.textContent = s ? tr`Vale ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} más.` : tr`Este código ha caducado. Crea otro.`;
       if (!s) {
         clearInterval(S.linkTimer);
         $('#qr .qr')?.classList.add('expired');
@@ -786,25 +981,25 @@ function viewShare() {
   const link = inviteLink(p.config);
   const code = link.slice(link.indexOf('proyecto='));
   const message = published ? link
-    : 'Invitación a la gestión a distancia de LlamaditApp. Pega este texto en «Datos del proyecto» de la app o la web del cuidador:\n' + code;
-  app.innerHTML = `${top('Invitar a otro cuidador', S.view.back || 'home')}
-    ${projects.length > 1 ? `<div class="card"><p class="hint">Familia: <b>${esc(p.pid)}</b></p></div>` : ''}
+    : tr`Invitación a la gestión a distancia de LlamaditApp. Pega este texto en «Datos del proyecto» de la app o la web del cuidador:` + '\n' + code;
+  app.innerHTML = `${top(tr`Invitar a otro cuidador`, S.view.back || 'home')}
+    ${projects.length > 1 ? `<div class="card"><p class="hint">${tr`Familia: <b>${esc(p.pid)}</b>`}</p></div>` : ''}
     <div class="card">
       <p class="hint">${published
-        ? 'Manda este enlace a la otra persona que cuida (por WhatsApp, por correo…) o que escanee el código con la cámara de su móvil. Si usa la app del cuidador o la web en su ordenador, lo pega en <b>Datos del proyecto</b>.'
-        : 'Manda la invitación a la otra persona que cuida (por WhatsApp, por correo…). La primera vez que abra la app o la web del cuidador, la pega en <b>Datos del proyecto</b>.'}
-      Después tiene que vincular el móvil de la persona con su propio código QR.</p>
+        ? `${tr`Manda este enlace a la otra persona que cuida (por WhatsApp, por correo…) o que escanee el código con la cámara de su móvil. Si usa la app del cuidador o la web en su ordenador, lo pega en <b>Datos del proyecto</b>.`}`
+        : `${tr`Manda la invitación a la otra persona que cuida (por WhatsApp, por correo…). La primera vez que abra la app o la web del cuidador, la pega en <b>Datos del proyecto</b>.`}`}</p>
+      <p class="hint">${tr`Después tiene que vincular el móvil de la persona con su propio código QR.`}</p>
       ${published ? `<div class="qr">${qrSvg(link)}</div>` : ''}
-      <button class="btn primary" id="sharebtn">Compartir la invitación</button>
-      <button class="btn" id="copy">Copiar la invitación</button>
-      <p class="warn">Quien tenga la invitación puede conectarse al proyecto, pero no ve ningún móvil hasta que lo vincule con el móvil de la persona delante (o con la foto de su código).</p>
+      <button class="btn primary" id="sharebtn">${tr`Compartir la invitación`}</button>
+      <button class="btn" id="copy">${tr`Copiar la invitación`}</button>
+      <p class="warn">${tr`Quien tenga la invitación puede conectarse al proyecto, pero no ve ningún móvil hasta que lo vincule con el móvil de la persona delante (o con la foto de su código).`}</p>
     </div>`;
   bind();
   $('#sharebtn').hidden = !navigator.share && !window.LlamaditApp;
   $('#sharebtn').onclick = () => window.LlamaditApp
     ? window.LlamaditApp.share(message)
-    : navigator.share(published ? { title: 'LlamaditApp · Cuidador', url: link } : { text: message }).catch(() => {});
-  $('#copy').onclick = () => navigator.clipboard.writeText(message).then(() => toast('Invitación copiada ✓'), () => prompt('Copia la invitación:', message));
+    : navigator.share(published ? { title: tr`LlamaditApp · Cuidador`, url: link } : { text: message }).catch(() => {});
+  $('#copy').onclick = () => navigator.clipboard.writeText(message).then(() => toast(tr`Invitación copiada ✓`), () => prompt(tr`Copia la invitación:`, message));
 }
 
 function viewDevice() {
@@ -815,61 +1010,65 @@ function viewDevice() {
   // Lo que se acaba de pedir manda hasta que el móvil lo confirma.
   const ringing = S.ringWanted ?? !!s.ringing;
   const paused = s.kiosk === 'paused' || s.kiosk === 'session';
-  const kiosk = { locked: 'Modo quiosco activo', paused: 'Modo quiosco en pausa', session: 'El cuidador está configurando', off: 'Sin modo quiosco' }[s.kiosk] || '';
+  const kiosk = { locked: tr`Modo quiosco activo`, paused: tr`Modo quiosco en pausa`, session: tr`El cuidador está configurando`, off: tr`Sin modo quiosco` }[s.kiosk] || '';
   const people = s.people || [];
   const sosPerson = people.find(p => p.sos);
   const nophoto = people.filter(p => !p.photo).length;
   const visible = item => (s.homeLayout || '').split(',').some(e => e.startsWith(item + ':') && e.endsWith(':1'));
+  const pillsLow = s.pills?.enabled && (s.pills.doses || []).some(d => d.low);
   const rows = [
-    ['people', 'people', '#2E7D32', 'Personas', people.length ? `${people.length} personas` + (nophoto ? ` · ${nophoto} sin foto` : '') : 'Ninguna', !people.length || nophoto],
-    ['sos', 'sos', '#C62828', 'Emergencia (SOS)', sosPerson ? `Llama a ${sosPerson.name}` : 'Sin contacto', !sosPerson],
-    ['screen', 'grid', '#1565C0', 'Pantalla principal', `${(s.homeLayout || '').split(',').filter(e => e.endsWith(':1') && !/^(CLOCK|BATTERY)/.test(e)).length} botones`, false],
-    ['locate', 'pin', '#00796B', 'Ubicación por SMS', `${people.filter(p => p.locate).length} personas pueden pedirla`, false],
-    ['house', 'house', '#795548', 'Volver a casa', !visible('GO_HOME') ? 'Desactivado' : s.goHome?.hasHouse ? (s.goHome.address || 'Casa marcada') : 'Falta marcar la casa', visible('GO_HOME') && !s.goHome?.hasHouse],
-    ['exercises', 'puzzle', '#AD1457', 'Ejercicios', !visible('EXERCISES') ? 'Desactivados' : `${(s.exercises || []).filter(e => e.enabled).length} de 8 activos`, false],
-    ['radio', 'radio', '#3949AB', 'Radio', !visible('RADIO') ? 'Desactivada' : `${s.radio?.stations?.length || 0} emisoras`, false],
-    ['battery', 'battery', '#EF6C00', 'Batería baja', s.lowBattery?.on ? `Aviso al ${s.lowBattery.percent} %` : 'Desactivado', false],
+    ['week', 'week', '#5E35B1', tr`Resumen semanal`, tr`Pastillas, llamadas perdidas y batería`, false],
+    ['people', 'people', '#2E7D32', tr`Personas`, people.length ? (people.length === 1 ? tr`1 persona` : tr`${people.length} personas`) + (nophoto ? ' · ' + tr`${nophoto} sin foto` : '') : tr`Ninguna`, !people.length || nophoto],
+    ['sos', 'sos', '#C62828', tr`Emergencia (SOS)`, sosPerson ? tr`Llama a ${sosPerson.name}` : tr`Sin contacto`, !sosPerson],
+    ['screen', 'grid', '#1565C0', tr`Pantalla principal`, tr`${(s.homeLayout || '').split(',').filter(e => e.endsWith(':1') && !/^(CLOCK|BATTERY)/.test(e)).length} botones`, false],
+    ['locate', 'pin', '#00796B', tr`Ubicación por SMS`, tr`${people.filter(p => p.locate).length} personas pueden pedirla`, false],
+    ['house', 'house', '#795548', tr`Volver a casa`, !visible('GO_HOME') ? tr`Desactivado` : s.goHome?.hasHouse ? (s.goHome.address || tr`Casa marcada`) : tr`Falta marcar la casa`, visible('GO_HOME') && !s.goHome?.hasHouse],
+    ['exercises', 'puzzle', '#AD1457', tr`Ejercicios`, !visible('EXERCISES') ? tr`Desactivados` : tr`${(s.exercises || []).filter(e => e.enabled).length} de 8 activos`, false],
+    ['radio', 'radio', '#3949AB', tr`Radio`, !visible('RADIO') ? tr`Desactivada` : tr`${s.radio?.stations?.length || 0} emisoras`, false],
+    ['battery', 'battery', '#EF6C00', tr`Batería baja`, s.lowBattery?.on ? tr`Aviso al ${s.lowBattery.percent} %` : tr`Desactivado`, false],
     (() => {
       const w = pillWeek(s.pills);
       const missed = s.pills?.enabled ? w.total - w.taken : 0;
-      return ['pills', 'pill', '#00897B', 'Pastillas', missed > 0 ? `${missed} sin tomar en 7 días`
-        : s.pills?.enabled && s.pills.doses?.length ? (n => n === 1 ? '1 toma al día' : `${n} tomas al día`)(new Set(s.pills.doses.map(d => d.minutes)).size) : 'Desactivadas', missed > 0];
+      return ['pills', 'pill', '#00897B', tr`Pastillas`, missed > 0 ? tr`${missed} sin tomar en 7 días` : pillsLow ? tr`Quedan pocas pastillas`
+        : s.pills?.enabled && s.pills.doses?.length ? (n => s.pills.doses.some(d => (d.days ?? 127) !== 127) ? tr`Hoy: ${new Set(s.pills.doses.filter(d => dayOn(d.days, new Date())).map(d => d.minutes)).size}`
+            : n === 1 ? tr`1 toma al día` : tr`${n} tomas al día`)(new Set(s.pills.doses.map(d => d.minutes)).size) : tr`Desactivadas`, missed > 0 || pillsLow];
     })(),
-    ['news', 'news', '#4E5B65', 'Periódicos', visible('NEWS') ? `${(s.news || []).length} periódicos` : 'Desactivados', false],
-    ['connection', 'wifi', '#455A64', 'Conexión', s.wifi ? 'Wi-Fi y datos móviles' : 'Solo datos móviles', false],
-    ['update', 'download', '#0277BD', 'Actualizaciones', ...updateSummary(s)],
-    ['settings', 'link', '#6A1B9A', 'Vinculación', `${(S.device.caregivers || []).length} cuidadores`, false]
+    ['news', 'news', '#4E5B65', tr`Periódicos`, visible('NEWS') ? tr`${(s.news || []).length} periódicos` : tr`Desactivados`, false],
+    ['connection', 'wifi', '#455A64', tr`Conexión`, s.wifi ? tr`Wi-Fi y datos móviles` : tr`Solo datos móviles`, false],
+    ['update', 'download', '#0277BD', tr`Actualizaciones`, ...updateSummary(s)],
+    ...(s.backup ? [['backup', 'backup', '#5D4037', tr`Copia de seguridad`, s.backup.at ? tr`Última: ${when(new Date(s.backup.at))}` : tr`Aún no hay ninguna copia`, false]] : []),
+    ['settings', 'link', '#6A1B9A', tr`Vinculación`, (S.device.caregivers || []).length === 1 ? tr`1 cuidador` : tr`${(S.device.caregivers || []).length} cuidadores`, false]
   ];
   const events = S.events.map(e => {
     const f = EVENTS[e.type];
     return f ? `<div class="event ${e.type === 'sos' ? 'sos' : ''}"><span class="when">${esc(when(e.at?.toDate?.()))}</span><span class="what">${esc(f(e))}</span></div>` : '';
   }).join('');
-  app.innerHTML = `${top(s.name || 'Sin nombre', 'home')}
+  app.innerHTML = `${top(deviceName({ pid: S.cur.pid, id: S.cur.id, data: { state: s } }), 'home')}
     ${deviceSwitcher()}
     <div class="status">
       <div class="row">
-        <span><span class="dot" style="background:${online ? '#69F0AE' : '#FFD54F'}"></span>${online ? 'Conectado' : 'Sin conexión'} · ${ago(seen)}</span>
-        ${b ? `<span>🔋 ${b.percent} %${b.charging ? ' (cargando)' : ''}</span>` : ''}
+        <span><span class="dot" style="background:${online ? '#69F0AE' : '#FFD54F'}"></span>${online ? tr`Conectado` : tr`Sin conexión`} · ${ago(seen)}</span>
+        ${b ? `<span>🔋 ${b.percent} % ${b.charging ? tr`(cargando)` : ''}</span>` : ''}
       </div>
-      <div class="sub">${esc(kiosk)}${s.appVersion ? ` · LlamaditApp ${esc(s.appVersion)}` : ''}</div>
+      <div class="sub">${esc(kiosk)}${s.appVersion ? ' · LlamaditApp ' + esc(s.appVersion) : ''}</div>
     </div>
     ${paused ? `<div class="card">
-      <p class="warn">Con el modo quiosco en pausa, el móvil no tiene el botón SOS a la vista.</p>
-      <button class="btn green" id="kioskon">Activar el modo quiosco</button>
+      <p class="warn">${tr`Con el modo quiosco en pausa, el móvil no tiene el botón SOS a la vista.`}</p>
+      <button class="btn green" id="kioskon">${tr`Activar el modo quiosco`}</button>
     </div>` : ''}
     ${s.update?.status === 'available' ? `<div class="card">
-      <p class="warn">Hay una versión nueva de LlamaditApp: ${esc(s.update.available?.versionName)}</p>
-      <button class="btn green" id="updnow">Actualizar el móvil</button>
-      <button class="btn" data-go="update">Ver las novedades</button>
+      <p class="warn">${tr`Hay una versión nueva de LlamaditApp: ${esc(s.update.available?.versionName)}`}</p>
+      <button class="btn green" id="updnow">${tr`Actualizar el móvil`}</button>
+      <button class="btn" data-go="update">${tr`Ver las novedades`}</button>
     </div>` : ''}
     <div class="big-actions">
-      <button class="big locate" id="where">${svg('pin')}¿Dónde está?</button>
+      <button class="big locate" id="where">${svg('pin')}${tr`¿Dónde está?`}</button>
       ${ringing
-        ? `<button class="big ring stop" id="ring">${svg('bellOff')}Dejar de sonar</button>`
-        : `<button class="big ring" id="ring">${svg('bell')}Hacer sonar</button>`}
+        ? `<button class="big ring stop" id="ring">${svg('bellOff')}${tr`Dejar de sonar`}</button>`
+        : `<button class="big ring" id="ring">${svg('bell')}${tr`Hacer sonar`}</button>`}
     </div>
-    ${events ? `<div class="label">Actividad</div><div class="card">${events}</div>` : ''}
-    <div class="label">Apartados</div>
+    ${events ? `<div class="label">${tr`Actividad`}</div><div class="card">${events}</div>` : ''}
+    <div class="label">${tr`Apartados`}</div>
     ${rows.map(([view, icon, color, title, sub, warn]) => `
       <button class="section-row" data-go="${view}">
         <span class="icon" style="background:${color}">${svg(icon)}</span>
@@ -878,11 +1077,12 @@ function viewDevice() {
   bind();
   app.querySelector('.top [data-go]').onclick = () => { closeDevice(); go({ name: 'home' }); };
   bindSwitcher();
+  markAlertsSeen();
   $('#where').onclick = () => go({ name: 'where' });
   $('#updnow')?.addEventListener('click', installUpdate);
   if (paused) $('#kioskon').onclick = () => {
-    if (!confirm('¿Activar el modo quiosco ahora? Si alguien está usando el móvil, se le cerrará lo que tenga abierto.')) return;
-    send('resumeKiosk').then(() => toast('Modo quiosco activado ✓')).catch(() => {});
+    if (!confirm(tr`¿Activar el modo quiosco ahora? Si alguien está usando el móvil, se le cerrará lo que tenga abierto.`)) return;
+    send('resumeKiosk').then(() => toast(tr`Modo quiosco activado ✓`)).catch(() => {});
   };
   $('#ring').onclick = () => {
     // Se cambia el botón al momento; el móvil confirma con su estado (ringing).
@@ -891,7 +1091,7 @@ function viewDevice() {
     clearTimeout(S.ringTimer);
     S.ringTimer = setTimeout(() => { S.ringWanted = null; render(); }, 15000);
     render();
-    send(want ? 'ring' : 'stopRing').then(() => toast(want ? 'Sonando 30 segundos' : 'Ya no suena'))
+    send(want ? 'ring' : 'stopRing').then(() => toast(want ? tr`Sonando 30 segundos` : tr`Ya no suena`))
       .catch(() => { S.ringWanted = null; render(); });
   };
 }
@@ -902,20 +1102,20 @@ function viewWhere() {
     ? (() => {
       const d = 0.004;
       const bbox = [r.lng - d, r.lat - d * 0.7, r.lng + d, r.lat + d * 0.7].join(',');
-      return `<iframe class="map" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${r.lat},${r.lng}" title="Mapa"></iframe>
-        <p class="hint">Precisión: unos ${Math.round(r.accuracy || 0)} m · ${esc(when(new Date(r.time)))}${r.battery != null ? ` · Batería ${r.battery} %${r.charging ? ' (cargando)' : ''}` : ''}</p>
-        <a class="btn primary" style="display:grid;place-items:center;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" rel="noopener">Abrir en Google Maps</a>`;
+      return `<iframe class="map" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${r.lat},${r.lng}" title="${tr`Mapa`}"></iframe>
+        <p class="hint">${tr`Precisión: unos ${Math.round(r.accuracy || 0)} m`} · ${esc(when(new Date(r.time)))}${r.battery != null ? ' · ' + (r.charging ? tr`Batería ${r.battery} % (cargando)` : tr`Batería ${r.battery} %`) : ''}</p>
+        <a class="btn primary" style="display:grid;place-items:center;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" rel="noopener">${tr`Abrir en Google Maps`}</a>`;
     })()
-    : r ? '<p class="warn">El móvil no ha podido saber dónde está ahora mismo (sin GPS ni red). Prueba otra vez en un rato.</p>' : '';
-  app.innerHTML = `${top('¿Dónde está?', 'device')}
+    : r ? `<p class="warn">${tr`El móvil no ha podido saber dónde está ahora mismo (sin GPS ni red). Prueba otra vez en un rato.`}</p>` : '';
+  app.innerHTML = `${top(tr`¿Dónde está?`, 'device')}
     <div class="card">
-      ${map || '<p class="hint">Se pide la ubicación al móvil en este momento (tarda unos segundos). Nada de seguimiento: solo cuando tú la pides.</p>'}
-      <button class="btn green" id="ask">${r ? 'Volver a pedirla' : 'Pedir la ubicación'}</button>
+      ${map || `<p class="hint">${tr`Se pide la ubicación al móvil en este momento (tarda unos segundos). Nada de seguimiento: solo cuando tú la pides.`}</p>`}
+      <button class="btn green" id="ask">${r ? tr`Volver a pedirla` : tr`Pedir la ubicación`}</button>
     </div>`;
   bind();
   $('#ask').onclick = async () => {
     $('#ask').disabled = true;
-    $('#ask').textContent = 'Buscando… (hasta 30 s)';
+    $('#ask').textContent = tr`Buscando… (hasta 30 s)`;
     try {
       S.lastLocate = await send('locate', {}, { quiet: true, timeout: 40000 });
       $('#toast').classList.remove('show');
@@ -931,25 +1131,25 @@ function personPhoto(p, cls = 'ph') {
 }
 
 function tags(p) {
-  return `<div class="tags">${p.sos ? '<span class="tag sos">SOS</span>' : ''}${p.whatsapp ? '<span class="tag video">Vídeo</span>' : ''}${p.locate ? '<span class="tag loc">Ubicación</span>' : ''}${!p.photo ? '<span class="tag nophoto">Sin foto</span>' : ''}</div>`;
+  return `<div class="tags">${p.sos ? '<span class="tag sos">SOS</span>' : ''}${p.whatsapp ? `<span class="tag video">${tr`Vídeo`}</span>` : ''}${p.locate ? `<span class="tag loc">${tr`Ubicación`}</span>` : ''}${!p.photo ? `<span class="tag nophoto">${tr`Sin foto`}</span>` : ''}</div>`;
 }
 
 function viewPeople() {
   const people = st().people || [];
-  app.innerHTML = `${top('Personas', 'device')}
-    <p class="hint" style="margin:0 4px 10px">Las personas que salen en Llamar y en Videollamada, en este orden. Toca una para cambiarla.</p>
+  app.innerHTML = `${top(tr`Personas`, 'device')}
+    <p class="hint" style="margin:0 4px 10px">${tr`Las personas que salen en Llamar y en Videollamada, en este orden. Toca una para cambiarla.`}</p>
     ${people.map((p, i) => `
       <div class="card"><div class="person">
         <div class="move">
-          <button class="mini" data-move="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">${svg('up')}</button>
-          <button class="mini" data-move="${i}" data-dir="1" ${i === people.length - 1 ? 'disabled' : ''} aria-label="Bajar">${svg('down')}</button>
+          <button class="mini" data-move="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="${tr`Subir`}">${svg('up')}</button>
+          <button class="mini" data-move="${i}" data-dir="1" ${i === people.length - 1 ? 'disabled' : ''} aria-label="${tr`Bajar`}">${svg('down')}</button>
         </div>
         ${personPhoto(p)}
         <button class="info" data-person="${p.id}" style="border:0;background:none;text-align:left;cursor:pointer;color:inherit;padding:0">
           <div class="nm">${esc(p.name)}</div><div class="tel">${esc(p.phone)}</div>${tags(p)}
         </button>${svg('chev', 'class="chev"')}
-      </div></div>`).join('') || '<div class="card"><p class="hint">Todavía no hay nadie.</p></div>'}
-    <button class="btn primary" id="add">Añadir persona</button>`;
+      </div></div>`).join('') || `<div class="card"><p class="hint">${tr`Todavía no hay nadie.`}</p></div>`}
+    <button class="btn primary" id="add">${tr`Añadir persona`}</button>`;
   bind();
   app.querySelectorAll('[data-person]').forEach(b => b.onclick = () => go({ name: 'person', id: Number(b.dataset.person) }));
   app.querySelectorAll('[data-move]').forEach(b => b.onclick = () => {
@@ -965,30 +1165,30 @@ function viewPerson() {
   const p = (st().people || []).find(x => x.id === S.view.id);
   // Recién creada, el móvil aún no ha publicado la lista nueva: se dibuja al llegar.
   if (!p) {
-    app.innerHTML = `${top('', 'people')}<p class="loading">Cargando…</p>`;
+    app.innerHTML = `${top('', 'people')}<p class="loading">${tr`Cargando…`}</p>`;
     bind();
     return;
   }
   app.innerHTML = `${top(p.name, 'people')}
     <div class="card">
       <div class="person-big">${personPhoto(p)}<div><div style="font-size:22px;font-weight:900">${esc(p.name)}</div><div class="tel">${esc(p.phone)}</div>${tags(p)}</div></div>
-      <button class="btn" id="edit">Cambiar foto, nombre o teléfono</button>
+      <button class="btn" id="edit">${tr`Cambiar foto, nombre o teléfono`}</button>
     </div>
-    <div class="label">Qué puede hacer</div>
+    <div class="label">${tr`Qué puede hacer`}</div>
     <div class="card">
-      ${switchRow('sos', 'Contacto de emergencia (SOS)', p.sos)}
-      <p class="hint">El botón SOS le llama y le envía avisos por SMS. Solo puede haber uno.</p>
-      ${switchRow('wa', 'Tiene WhatsApp (videollamada)', p.whatsapp)}
-      ${switchRow('loc', 'Puede pedir la ubicación por SMS', p.locate)}
+      ${switchRow('sos', tr`Contacto de emergencia (SOS)`, p.sos)}
+      <p class="hint">${tr`El botón SOS le llama y le envía avisos por SMS. Solo puede haber uno.`}</p>
+      ${switchRow('wa', tr`Tiene WhatsApp (videollamada)`, p.whatsapp)}
+      ${switchRow('loc', tr`Puede pedir la ubicación por SMS`, p.locate)}
     </div>
-    <button class="btn danger" id="remove">Quitar de la lista</button>`;
+    <button class="btn danger" id="remove">${tr`Quitar de la lista`}</button>`;
   bind();
   $('#edit').onclick = () => go({ name: 'personForm', id: p.id, form: true });
   $('#sos').onchange = e => { if (e.target.checked) send('setSos', { id: p.id }).catch(() => {}); else e.target.checked = true; };
   $('#wa').onchange = e => send('setWhatsApp', { id: p.id, on: e.target.checked }).catch(() => {});
   $('#loc').onchange = e => send('setLocate', { id: p.id, on: e.target.checked }).catch(() => {});
   $('#remove').onclick = () => {
-    if (confirm(`¿Quitar a ${p.name} de la lista? Seguirá en la agenda del móvil.`)) {
+    if (confirm(tr`¿Quitar a ${p.name} de la lista? Seguirá en la agenda del móvil.`)) {
       send('removePerson', { id: p.id }).then(() => go({ name: 'people' })).catch(() => {});
     }
   };
@@ -999,32 +1199,32 @@ function viewPersonForm() {
   const accounts = st().googleAccounts || [];
   let photo = null;
   let removePhoto = false;
-  app.innerHTML = `${top(p ? 'Cambiar datos' : 'Nueva persona', p ? '' : 'people')}
+  app.innerHTML = `${top(p ? tr`Cambiar datos` : tr`Nueva persona`, p ? '' : 'people')}
     <div class="card">
       <div class="photo-pick">
         <span id="ph">${p ? personPhoto(p) : `<span class="ph">${svg('person')}</span>`}</span>
         <div class="btns">
-          <span class="btn file-btn" style="display:grid;place-items:center">Elegir una foto<input type="file" accept="image/*" id="file"></span>
-          ${p && p.photo ? '<button class="btn" id="nophoto">Quitar la foto</button>' : ''}
+          <span class="btn file-btn" style="display:grid;place-items:center">${tr`Elegir una foto`}<input type="file" accept="image/*" id="file"></span>
+          ${p && p.photo ? `<button class="btn" id="nophoto">${tr`Quitar la foto`}</button>` : ''}
         </div>
       </div>
-      <p class="hint">Una foto de la cara, de cerca y con luz: es lo que verá para reconocer a la persona.</p>
+      <p class="hint">${tr`Una foto de la cara, de cerca y con luz: es lo que verá para reconocer a la persona.`}</p>
     </div>
     <div class="card">
-      <label class="field">Nombre<input id="name" type="text" maxlength="60" value="${esc(p?.name || '')}"></label>
-      <label class="field">Teléfono<input id="phone" type="tel" value="${esc(p?.phone || '')}"></label>
-      <p class="hint">Con el prefijo si es de otro país (+351…).</p>
+      <label class="field">${tr`Nombre`}<input id="name" type="text" maxlength="60" value="${esc(p?.name || '')}"></label>
+      <label class="field">${tr`Teléfono`}<input id="phone" type="tel" value="${esc(p?.phone || '')}"></label>
+      <p class="hint">${tr`Con el prefijo si es de otro país (+351…).`}</p>
     </div>
-    ${p ? '' : `<div class="card">${switchRow('wa', 'Tiene WhatsApp (videollamada)', false)}</div>
-      ${accounts.length ? `<div class="label">Dónde se guarda</div><div class="card">
-        ${[...accounts, ''].map((a, i) => `<label class="radio-row"><input type="radio" name="acc" value="${esc(a)}" ${i === 0 ? 'checked' : ''}><span>${esc(a || 'Solo en ese móvil')}</span></label>`).join('')}
+    ${p ? '' : `<div class="card">${switchRow('wa', tr`Tiene WhatsApp (videollamada)`, false)}</div>
+      ${accounts.length ? `<div class="label">${tr`Dónde se guarda`}</div><div class="card">
+        ${[...accounts, ''].map((a, i) => `<label class="radio-row"><input type="radio" name="acc" value="${esc(a)}" ${i === 0 ? 'checked' : ''}><span>${esc(a || tr`Solo en ese móvil`)}</span></label>`).join('')}
       </div>` : ''}`}
     <p class="warn" id="err" hidden></p>
-    <button class="btn green" id="save">Guardar</button>`;
+    <button class="btn green" id="save">${tr`Guardar`}</button>`;
   bind();
   if (p) app.querySelector('.top .nav')?.remove();
   const back = () => go(p ? { name: 'person', id: p.id } : { name: 'people' });
-  if (p) $('.top').insertAdjacentHTML('afterbegin', `<button class="nav" id="bk" aria-label="Atrás">${svg('back')}</button>`), $('#bk').onclick = back;
+  if (p) $('.top').insertAdjacentHTML('afterbegin', `<button class="nav" id="bk" aria-label="${tr`Atrás`}">${svg('back')}</button>`), $('#bk').onclick = back;
   $('#file').onchange = async e => {
     const f = e.target.files[0];
     if (!f) return;
@@ -1042,8 +1242,8 @@ function viewPersonForm() {
     const phone = $('#phone').value.trim();
     const err = $('#err');
     err.hidden = true;
-    if (!name) { err.textContent = 'Escribe el nombre.'; err.hidden = false; return; }
-    if ((phone.match(/\d/g) || []).length < 3) { err.textContent = 'Escribe un teléfono válido.'; err.hidden = false; return; }
+    if (!name) { err.textContent = tr`Escribe el nombre.`; err.hidden = false; return; }
+    if ((phone.match(/\d/g) || []).length < 3) { err.textContent = tr`Escribe un teléfono válido.`; err.hidden = false; return; }
     $('#save').disabled = true;
     try {
       if (p) {
@@ -1069,13 +1269,13 @@ function viewPersonForm() {
 function viewSos() {
   const s = st();
   const people = s.people || [];
-  app.innerHTML = `${top('Emergencia (SOS)', 'device')}
-    <div class="label">A quién llama</div>
+  app.innerHTML = `${top(tr`Emergencia (SOS)`, 'device')}
+    <div class="label">${tr`A quién llama`}</div>
     <div class="card">
-      ${people.map(p => `<label class="radio-row"><input type="radio" name="sos" value="${p.id}" ${p.sos ? 'checked' : ''}><span>${esc(p.name)} · <span class="tel">${esc(p.phone)}</span></span></label>`).join('') || '<p class="hint">Primero añade personas.</p>'}
-      <p class="hint">Mantener pulsado el SOS 2 segundos le llama y le envía la ubicación por SMS (y 3 avisos más, cada 10 minutos).</p>
+      ${people.map(p => `<label class="radio-row"><input type="radio" name="sos" value="${p.id}" ${p.sos ? 'checked' : ''}><span>${esc(p.name)} · <span class="tel">${esc(p.phone)}</span></span></label>`).join('') || `<p class="hint">${tr`Primero añade personas.`}</p>`}
+      <p class="hint">${tr`Mantener pulsado el SOS 2 segundos le llama y le envía la ubicación por SMS (y 3 avisos más, cada 10 minutos).`}</p>
     </div>
-    <div class="label">Dibujo del botón</div>
+    <div class="label">${tr`Dibujo del botón`}</div>
     <div class="card"><div class="choice-grid">
       ${Object.entries(SOS_ICONS).map(([k, t]) => `<button class="choice ${s.sosIcon === k ? 'on' : ''}" data-icon="${k}">${esc(t)}</button>`).join('')}
     </div></div>`;
@@ -1095,21 +1295,21 @@ const encodeLayout = l => l.map(e => `${e.item}:${e.size}:${e.visible ? 1 : 0}`)
 function viewScreen() {
   const s = st();
   const layout = parseLayout(s.homeLayout);
-  app.innerHTML = `${top('Pantalla principal', 'device')}
-    <p class="hint" style="margin:0 4px 10px">Qué botones se ven, su tamaño y su orden (de arriba abajo). El reloj siempre se ve: es la entrada al panel.</p>
+  app.innerHTML = `${top(tr`Pantalla principal`, 'device')}
+    <p class="hint" style="margin:0 4px 10px">${tr`Qué botones se ven, su tamaño y su orden (de arriba abajo). El reloj siempre se ve: es la entrada al panel.`}</p>
     <div class="card">
       ${layout.map((e, i) => `<div class="home-item">
         <label class="switch"><input type="checkbox" data-vis="${i}" ${e.visible ? 'checked' : ''} ${e.item === 'CLOCK' ? 'disabled' : ''} aria-label="${esc(HOME_ITEMS[e.item] || e.item)}"><i></i></label>
         <span class="nm">${esc(HOME_ITEMS[e.item] || e.item)}</span>
         ${/^(CLOCK|BATTERY)$/.test(e.item) ? '' : `<select data-size="${i}">${Object.entries(SIZES).map(([k, t]) => `<option value="${k}" ${e.size === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`}
-        <button class="mini" data-mv="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="Subir">${svg('up')}</button>
-        <button class="mini" data-mv="${i}" data-dir="1" ${i === layout.length - 1 ? 'disabled' : ''} aria-label="Bajar">${svg('down')}</button>
+        <button class="mini" data-mv="${i}" data-dir="-1" ${i === 0 ? 'disabled' : ''} aria-label="${tr`Subir`}">${svg('up')}</button>
+        <button class="mini" data-mv="${i}" data-dir="1" ${i === layout.length - 1 ? 'disabled' : ''} aria-label="${tr`Bajar`}">${svg('down')}</button>
       </div>`).join('')}
     </div>
-    <div class="label">Botón para volver</div>
+    <div class="label">${tr`Botón para volver`}</div>
     <div class="card"><div class="choice-grid" style="grid-template-columns:1fr 1fr">
-      <button class="choice ${s.backButton === 'HOUSE_TOP' ? 'on' : ''}" data-back="HOUSE_TOP">Casa arriba</button>
-      <button class="choice ${s.backButton === 'ARROW_BOTTOM' ? 'on' : ''}" data-back="ARROW_BOTTOM">Flecha abajo</button>
+      <button class="choice ${s.backButton === 'HOUSE_TOP' ? 'on' : ''}" data-back="HOUSE_TOP">${tr`Casa arriba`}</button>
+      <button class="choice ${s.backButton === 'ARROW_BOTTOM' ? 'on' : ''}" data-back="ARROW_BOTTOM">${tr`Flecha abajo`}</button>
     </div></div>`;
   bind();
   const save = () => send('setHomeLayout', { layout: encodeLayout(layout) }).catch(() => {});
@@ -1126,16 +1326,16 @@ function viewScreen() {
 function viewLocate() {
   const s = st();
   S.view.form = true;
-  app.innerHTML = `${top('Ubicación por SMS', 'device')}
+  app.innerHTML = `${top(tr`Ubicación por SMS`, 'device')}
     <div class="card">
-      <p class="hint">Estas personas pueden escribir un SMS con una palabra clave al móvil, que responde con un enlace a su posición. Tú no lo necesitas: usa «¿Dónde está?».</p>
+      <p class="hint">${tr`Estas personas pueden escribir un SMS con una palabra clave al móvil, que responde con un enlace a su posición. Tú no lo necesitas: usa «¿Dónde está?».`}</p>
       ${(s.people || []).map(p => switchRow('l' + p.id, p.name, p.locate)).join('')}
     </div>
-    <div class="label">Palabras clave</div>
+    <div class="label">${tr`Palabras clave`}</div>
     <div class="card">
-      <label class="field">Separadas por comas<input id="kw" type="text" value="${esc((s.keywords || []).join(', '))}"></label>
-      <button class="btn" id="savekw">Guardar las palabras</button>
-      <p class="warn">Cada respuesta es un SMS: según la tarifa, podrían cobrarse.</p>
+      <label class="field">${tr`Separadas por comas`}<input id="kw" type="text" value="${esc((s.keywords || []).join(', '))}"></label>
+      <button class="btn" id="savekw">${tr`Guardar las palabras`}</button>
+      <p class="warn">${tr`Cada respuesta es un SMS: según la tarifa, podrían cobrarse.`}</p>
     </div>`;
   bind();
   (s.people || []).forEach(p => $('#l' + p.id).onchange = e => send('setLocate', { id: p.id, on: e.target.checked }).catch(() => {}));
@@ -1145,19 +1345,19 @@ function viewLocate() {
 function viewHouse() {
   const g = st().goHome || {};
   S.view.form = true;
-  app.innerHTML = `${top('Volver a casa', 'device')}
+  app.innerHTML = `${top(tr`Volver a casa`, 'device')}
     <div class="card">
-      <label class="field">Dirección de casa<input id="addr" type="text" value="${esc(g.address || '')}"></label>
-      <button class="btn" id="saveaddr">Guardar la dirección</button>
-      ${g.hasHouse ? '' : '<p class="warn">Todavía no está marcada la casa.</p>'}
-      ${g.portalPhoto ? '' : '<p class="warn">Falta la foto del portal: se pone en el propio móvil (Panel → Volver a casa).</p>'}
+      <label class="field">${tr`Dirección de casa`}<input id="addr" type="text" value="${esc(g.address || '')}"></label>
+      <button class="btn" id="saveaddr">${tr`Guardar la dirección`}</button>
+      ${g.hasHouse ? '' : `<p class="warn">${tr`Todavía no está marcada la casa.`}</p>`}
+      ${g.portalPhoto ? '' : `<p class="warn">${tr`Falta la foto del portal: se pone en el propio móvil (Panel → Volver a casa).`}</p>`}
     </div>
     <div class="card">
-      ${switchRow('alert', 'Avisarte por SMS cuando pulse el botón', g.alert)}
-      ${switchRow('upd', 'Ubicación por SMS cada 10 min durante la ruta', g.updates)}
-      <p class="warn">Envía SMS al contacto del SOS: según la tarifa, podrían cobrarse.</p>
+      ${switchRow('alert', tr`Avisarte por SMS cuando pulse el botón`, g.alert)}
+      ${switchRow('upd', tr`Ubicación por SMS cada 10 min durante la ruta`, g.updates)}
+      <p class="warn">${tr`Envía SMS al contacto del SOS: según la tarifa, podrían cobrarse.`}</p>
     </div>
-    <p class="hint" style="margin:0 4px">El botón marrón se muestra u oculta en «Pantalla principal».</p>`;
+    <p class="hint" style="margin:0 4px">${tr`El botón marrón se muestra u oculta en «Pantalla principal».`}</p>`;
   bind();
   $('#saveaddr').onclick = () => send('setHouse', { address: $('#addr').value }).catch(() => {});
   $('#alert').onchange = e => send('setGoHome', { alert: e.target.checked }).catch(() => {});
@@ -1166,12 +1366,12 @@ function viewHouse() {
 
 function viewExercises() {
   const list = st().exercises || [];
-  app.innerHTML = `${top('Ejercicios', 'device')}
-    <p class="hint" style="margin:0 4px 10px">El nivel sube solo tras 5 partidas seguidas bien hechas y baja tras 3 con fallos. Aquí puedes elegirlo.</p>
+  app.innerHTML = `${top(tr`Ejercicios`, 'device')}
+    <p class="hint" style="margin:0 4px 10px">${tr`El nivel sube solo tras 5 partidas seguidas bien hechas y baja tras 3 con fallos. Aquí puedes elegirlo.`}</p>
     ${list.map(e => `<div class="card">
       ${switchRow('e' + e.id, EXERCISES[e.id] || e.id, e.enabled)}
       <div class="levels">${[1, 2, 3, 4, 5].map(n => `<button class="${e.level === n ? 'on' : ''}" data-ex="${e.id}" data-lv="${n}">${n}</button>`).join('')}</div>
-      <p class="hint">${e.played} partidas · ${e.wellDone} bien hechas</p>
+      <p class="hint">${tr`${e.played} partidas · ${e.wellDone} bien hechas`}</p>
     </div>`).join('')}`;
   bind();
   list.forEach(e => $('#e' + e.id).onchange = ev => send('setExercise', { id: e.id, enabled: ev.target.checked }).catch(() => {}));
@@ -1180,13 +1380,13 @@ function viewExercises() {
 
 function viewRadio() {
   const r = st().radio || {};
-  app.innerHTML = `${top('Radio', 'device')}
+  app.innerHTML = `${top(tr`Radio`, 'device')}
     <div class="card">
-      ${(r.stations || []).map(x => `<div class="home-item"><span class="nm">${esc(x.name)}</span><button class="mini" data-del="${esc(x.uuid)}" aria-label="Quitar" style="color:var(--red)">✕</button></div>`).join('') || '<p class="hint">No hay emisoras.</p>'}
-      <p class="hint">Las emisoras nuevas se añaden en el propio móvil (Panel → Radio), porque hay que buscarlas y escucharlas.</p>
+      ${(r.stations || []).map(x => `<div class="home-item"><span class="nm">${esc(x.name)}</span><button class="mini" data-del="${esc(x.uuid)}" aria-label="${tr`Quitar`}" style="color:var(--red)">✕</button></div>`).join('') || `<p class="hint">${tr`No hay emisoras.`}</p>`}
+      <p class="hint">${tr`Las emisoras nuevas se añaden en el propio móvil (Panel → Radio), porque hay que buscarlas y escucharlas.`}</p>
     </div>
     <div class="card">
-      <label class="field">Se apaga sola tras<select id="sleep">${Object.entries(SLEEP).map(([k, t]) => `<option value="${k}" ${Number(k) === r.sleepMinutes ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+      <label class="field">${tr`Se apaga sola tras`}<select id="sleep">${Object.entries(SLEEP).map(([k, t]) => `<option value="${k}" ${Number(k) === r.sleepMinutes ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     </div>`;
   bind();
   app.querySelectorAll('[data-del]').forEach(b => b.onclick = () => send('removeStation', { uuid: b.dataset.del }).catch(() => {}));
@@ -1195,11 +1395,11 @@ function viewRadio() {
 
 function viewBattery() {
   const b = st().lowBattery || { on: false, percent: 20 };
-  app.innerHTML = `${top('Batería baja', 'device')}
+  app.innerHTML = `${top(tr`Batería baja`, 'device')}
     <div class="card">
-      ${switchRow('lbon', 'Recordarle que cargue el móvil', b.on)}
-      <p class="hint">Cuando la batería baja a este nivel y el móvil no está cargando, sale en grande el dibujo del móvil y el cargador. Se quita con el botón verde o al enchufar el cargador.</p>
-      ${b.on ? `<label class="field">Avisar al<select id="lbpc">${LOW_BATTERY_LEVELS.map(p => `<option value="${p}" ${p === b.percent ? 'selected' : ''}>${p} %</option>`).join('')}</select></label>` : ''}
+      ${switchRow('lbon', tr`Recordarle que cargue el móvil`, b.on)}
+      <p class="hint">${tr`Cuando la batería baja a este nivel y el móvil no está cargando, sale en grande el dibujo del móvil y el cargador. Se quita con el botón verde o al enchufar el cargador.`}</p>
+      ${b.on ? `<label class="field">${tr`Avisar al`}<select id="lbpc">${LOW_BATTERY_LEVELS.map(p => `<option value="${p}" ${p === b.percent ? 'selected' : ''}>${p} %</option>`).join('')}</select></label>` : ''}
     </div>`;
   bind();
   $('#lbon').onchange = e => send('setLowBattery', { on: e.target.checked }).catch(() => {});
@@ -1216,20 +1416,71 @@ function viewPills() {
   const p = st().pills || { enabled: false, doses: [] };
   const doses = p.doses || [];
   const times = [...new Set(doses.map(d => d.minutes))].sort((a, b) => a - b);
-  app.innerHTML = `${top('Pastillas', 'device')}
+  app.innerHTML = `${top(tr`Pastillas`, 'device')}
     <div class="card">
-      ${switchRow('pon', 'Avisos de las pastillas', p.enabled)}
-      <p class="hint">A cada hora el móvil suena y enseña la foto de cada caja con las pastillas que hay que tomar. La persona confirma cada una con el botón verde. Si no, se lo vuelve a recordar cada 15 minutos y a la hora lo verás en la actividad.</p>
+      ${switchRow('pon', tr`Avisos de las pastillas`, p.enabled)}
+      <p class="hint">${tr`A cada hora el móvil suena y enseña la foto de cada caja con las pastillas que hay que tomar. La persona confirma cada una con el botón verde. Si no, se lo vuelve a recordar cada 15 minutos y a la hora lo verás en la actividad.`}</p>
     </div>
     ${pillHistoryCard(p)}
     ${times.map(t => `<div class="label">${pillTime(t)}</div><div class="card">
-      ${doses.filter(d => d.minutes === t).map(d => `<button class="pill-row" data-pill="${esc(d.id)}">${pillPhoto(d)}<span class="nm">× ${pillCount(d.count)}</span>${svg('chev', 'class="chev"')}</button>`).join('')}
+      ${doses.filter(d => d.minutes === t).map(d => `<button class="pill-row" data-pill="${esc(d.id)}">${pillPhoto(d)}<span class="nm">× ${pillCount(d.count)}${
+        (d.days ?? 127) !== 127 ? `<small>${esc(daysText(d.days))}</small>` : ''}${
+        d.stock != null ? `<small class="${d.low ? 'low' : ''}">${tr`Quedan ${number(d.stock)} (para ${d.daysLeft ?? 0} días)`}</small>` : ''}</span>${svg('chev', 'class="chev"')}</button>`).join('')}
     </div>`).join('')}
-    <button class="btn primary" id="addpill">Añadir una pastilla</button>`;
+    <button class="btn primary" id="addpill">${tr`Añadir una pastilla`}</button>`;
   bind();
   $('#pon').onchange = e => send('setPills', { on: e.target.checked }).catch(() => {});
   $('#addpill').onclick = () => go({ name: 'pillForm' });
   app.querySelectorAll('[data-pill]').forEach(b => b.onclick = () => go({ name: 'pillForm', id: b.dataset.pill }));
+}
+
+// Días de la semana en un número: un bit por día (lunes = 1 … domingo = 64), como en el móvil.
+const WEEK = [0, 1, 2, 3, 4, 5, 6];
+const weekday = (i, style) => new Date(2024, 0, 1 + i).toLocaleDateString(LOCALE, { weekday: style });
+const dayOn = (days, date) => !!((days ?? 127) & (1 << ((date.getDay() + 6) % 7)));
+const daysText = days => WEEK.filter(i => days & (1 << i)).map(i => weekday(i, 'short')).join(', ');
+const number = n => Number(n).toLocaleString(LOCALE, { maximumFractionDigits: 1 });
+
+/**
+ * Los últimos 7 días de un vistazo: tomas hechas, llamadas perdidas y lo más bajo que ha
+ * estado la batería. Los datos diarios los apunta el móvil (state.week, WeekStats.kt).
+ */
+function viewWeek() {
+  const s = st();
+  const dates = WEEK.map(i => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
+  const history = pillHistory(s.pills).filter(r => r.status !== 'pending');
+  const day = Object.fromEntries((s.week || []).map(d => [d.date, d]));
+  const limit = s.lowBattery?.percent || 20;
+  const cols = dates.map(d => {
+    const key = localDate(d);
+    const pills = history.filter(r => r.date === key);
+    return { d, taken: pills.filter(r => r.status === 'taken').length, pills: pills.length, missed: day[key]?.missed, battery: day[key]?.battery };
+  });
+  const sum = k => cols.reduce((n, c) => n + (c[k] || 0), 0);
+  const total = sum('pills'), taken = sum('taken'), missed = sum('missed');
+  const levels = cols.map(c => c.battery).filter(b => b != null);
+  const lowest = levels.length ? Math.min(...levels) : null;
+  const lowDays = levels.filter(b => b <= limit).length;
+  const table = (label, cell) => `<table class="week"><caption>${esc(label)}</caption>
+    <tr>${cols.map(c => `<th scope="col">${esc(c.d.toLocaleDateString(LOCALE, { weekday: 'short' }))}<br>${c.d.getDate()}</th>`).join('')}</tr>
+    <tr>${cols.map(c => { const [text, cls] = cell(c); return `<td class="${cls}">${text}</td>`; }).join('')}</tr></table>`;
+  app.innerHTML = `${top(tr`Resumen semanal`, 'device')}
+    ${s.week ? '' : `<div class="card"><p class="warn">${tr`Para ver las llamadas perdidas y la batería, actualiza LlamaditApp en el móvil.`}</p></div>`}
+    ${s.pills?.enabled || total ? `<div class="label">${tr`Pastillas`}</div><div class="card">
+      <p class="pill-sum ${taken < total ? 'bad' : ''}">${total ? tr`Se ha tomado ${taken} de ${total} tomas` : tr`Todavía no hay ninguna toma apuntada.`}</p>
+      ${table(tr`Tomas hechas cada día`, c => c.pills ? [`${c.taken}/${c.pills}`, c.taken < c.pills ? 'bad' : 'good'] : ['–', ''])}
+      <button class="btn" data-go="pillHistory">${tr`Ver todo el historial`}</button>
+    </div>` : ''}
+    ${s.week ? `<div class="label">${tr`Llamadas perdidas`}</div><div class="card">
+      <p class="pill-sum">${missed === 0 ? tr`Ninguna` : missed === 1 ? tr`1 llamada perdida` : tr`${missed} llamadas perdidas`}</p>
+      ${table(tr`Perdidas cada día`, c => c.missed == null ? ['–', ''] : [c.missed, c.missed ? 'warn' : ''])}
+    </div>
+    <div class="label">${tr`Batería`}</div><div class="card">
+      <p class="pill-sum ${lowDays ? 'bad' : ''}">${lowest == null ? tr`Todavía no hay datos` : lowDays === 1 ? tr`Ha bajado del ${limit} % 1 día` : lowDays ? tr`Ha bajado del ${limit} % ${lowDays} días` : tr`Lo más bajo: ${lowest} %`}</p>
+      ${table(tr`Nivel más bajo de cada día`, c => c.battery == null ? ['–', ''] : [`${c.battery} %`, c.battery <= limit ? 'bad' : ''])}
+      <p class="hint">${tr`Se apunta desde que el móvil tiene esta versión: los días anteriores salen con un guion.`}</p>
+    </div>` : ''}`;
+  bind();
 }
 
 /** Historial de tomas: { date, minutes, status: taken|missed|pending, at }. */
@@ -1252,17 +1503,17 @@ function pillWeek(p) {
 function pillDay(date) {
   const today = localDate(new Date());
   const yesterday = localDate(new Date(Date.now() - 86400000));
-  if (date === today) return 'Hoy';
-  if (date === yesterday) return 'Ayer';
+  if (date === today) return tr`Hoy`;
+  if (date === yesterday) return tr`Ayer`;
   const [y, m, d] = date.split('-').map(Number);
-  const s = new Date(y, m - 1, d).toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' });
+  const s = new Date(y, m - 1, d).toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
 function pillRecord(r) {
-  const [cls, mark, text] = r.status === 'taken' ? ['taken', '✓', `Tomada a las ${pillTime(r.at ?? r.minutes)}`]
-    : r.status === 'skipped' ? ['skipped', '✗', r.total > 1 && r.skipped < r.total ? `No se ha tomado ${r.skipped} de ${r.total}` : 'Ha dicho que no se la toma']
-    : r.status === 'missed' ? ['missed', '✗', 'No la ha confirmado'] : ['wait', '…', 'Avisando ahora'];
+  const [cls, mark, text] = r.status === 'taken' ? ['taken', '✓', tr`Tomada a las ${pillTime(r.at ?? r.minutes)}`]
+    : r.status === 'skipped' ? ['skipped', '✗', r.total > 1 && r.skipped < r.total ? tr`No se ha tomado ${r.skipped} de ${r.total}` : tr`Ha dicho que no se la toma`]
+    : r.status === 'missed' ? ['missed', '✗', tr`No la ha confirmado`] : ['wait', '…', tr`Avisando ahora`];
   // Qué pastillas eran: la foto de cada caja, cuántas y si la tomó (✓) o no (✗).
   const boxes = (r.boxes || []).map(b => `<span class="pill-box">${pillPhoto(b)}<b class="n">× ${pillCount(b.count)}</b>${
     b.taken === true ? '<b class="ans y">✓</b>' : b.taken === false ? '<b class="ans n2">✗</b>' : ''}</span>`).join('');
@@ -1275,18 +1526,18 @@ function pillHistoryCard(p) {
   if (!h.length) return '';
   const w = pillWeek(p);
   const today = h.filter(r => r.date === localDate(new Date()));
-  return `<div class="label">Historial</div><div class="card">
-    <p class="pill-sum ${w.taken < w.total ? 'bad' : ''}">Últimos 7 días: se ha tomado ${w.taken} de ${w.total} tomas</p>
+  return `<div class="label">${tr`Historial`}</div><div class="card">
+    <p class="pill-sum ${w.taken < w.total ? 'bad' : ''}">${tr`Últimos 7 días: se ha tomado ${w.taken} de ${w.total} tomas`}</p>
     ${today.map(pillRecord).join('')}
-    <button class="btn" data-go="pillHistory">Ver todo el historial</button>
+    <button class="btn" data-go="pillHistory">${tr`Ver todo el historial`}</button>
   </div>`;
 }
 
 function viewPillHistory() {
   const h = pillHistory(st().pills);
   const days = [...new Set(h.map(r => r.date))].sort().reverse();
-  app.innerHTML = `${top('Historial de pastillas', 'pills')}
-    ${days.length ? '' : '<p class="hint">Todavía no hay ninguna toma apuntada.</p>'}
+  app.innerHTML = `${top(tr`Historial de pastillas`, 'pills')}
+    ${days.length ? '' : `<p class="hint">${tr`Todavía no hay ninguna toma apuntada.`}</p>`}
     ${days.map(d => `<div class="label">${esc(pillDay(d))}</div><div class="card">
       ${h.filter(r => r.date === d).sort((a, b) => a.minutes - b.minutes).map(pillRecord).join('')}
     </div>`).join('')}`;
@@ -1298,23 +1549,47 @@ function viewPillForm() {
   const minutes = d ? d.minutes : 9 * 60;
   const time = `${String(Math.floor(minutes / 60)).padStart(2, '0')}:${String(minutes % 60).padStart(2, '0')}`;
   let photo = null;
+  // Un móvil con una versión anterior no sabe de días ni de existencias: no se le ofrecen.
+  const full = !!st().week;
+  let days = d?.days ?? 127;
+  const others = (st().pills?.doses || []).filter((x, i, all) => x.id !== d?.id && all.findIndex(y => y.box === x.box && y.id !== d?.id) === i);
+  const shared = d && others.some(x => x.box === d.box) ? d.box : '';
+  const stockOf = box => (box ? others.find(x => x.box === box) : shared ? null : d)?.stock ?? '';
+  let stockChanged = false;
   S.view.form = true;
-  app.innerHTML = `${top(d ? 'Pastilla' : 'Nueva pastilla', 'pills')}
+  app.innerHTML = `${top(d ? tr`Pastilla` : tr`Nueva pastilla`, 'pills')}
     <div class="card">
-      <label class="field">Hora<input id="tm" type="time" value="${time}"></label>
-      <label class="field">Cuántas<select id="cnt">${PILL_COUNTS.map(c => `<option value="${c}" ${(d ? d.count : 1) === c ? 'selected' : ''}>${pillCount(c)}</option>`).join('')}</select></label>
+      <label class="field">${tr`Hora`}<input id="tm" type="time" value="${time}"></label>
+      <label class="field">${tr`Cuántas`}<select id="cnt">${PILL_COUNTS.map(c => `<option value="${c}" ${(d ? d.count : 1) === c ? 'selected' : ''}>${pillCount(c)}</option>`).join('')}</select></label>
     </div>
+    ${full ? `<div class="label">${tr`Días`}</div>
+    <div class="card"><div class="days">${WEEK.map(i => `<button type="button" data-day="${i}" aria-label="${esc(weekday(i, 'long'))}" aria-pressed="${!!(days & (1 << i))}">${esc(weekday(i, 'narrow'))}</button>`).join('')}</div></div>
+    <div class="label">${tr`Existencias`}</div>
+    <div class="card">
+      ${others.length ? `<label class="field">${tr`Caja`}<select id="box"><option value="">${tr`Su propia caja`}</option>${others.map(x => `<option value="${esc(x.box)}" ${x.box === shared ? 'selected' : ''}>${tr`La misma que la de las ${pillTime(x.minutes)}`} (× ${pillCount(x.count)})</option>`).join('')}</select></label>
+      <p class="hint">${tr`Si es la misma pastilla a varias horas, elige la misma caja para contar juntas las que quedan.`}</p>` : ''}
+      <label class="field">${tr`Cuántas quedan (opcional)`}<input id="stock" type="text" inputmode="decimal" maxlength="6" value="${stockOf(shared)}"></label>
+      <p class="hint">${tr`Se van descontando al tomarlas y te avisa cuando quedan para 7 días o menos. Al comprar otra caja, súmala aquí. Vacío = no llevar la cuenta.`}</p>
+    </div>` : ''}
     <div class="card">
       <div class="photo-pick">
         <span id="ph">${d ? pillPhoto(d) : `<span class="ph">${svg('pill')}</span>`}</span>
-        <div class="btns"><span class="btn file-btn" style="display:grid;place-items:center">Elegir una foto<input type="file" accept="image/*" id="file"></span></div>
+        <div class="btns"><span class="btn file-btn" style="display:grid;place-items:center">${tr`Elegir una foto`}<input type="file" accept="image/*" id="file"></span></div>
       </div>
-      <p class="hint">Una foto de la caja, de frente y con luz: es lo que verá.</p>
+      <p class="hint">${tr`Una foto de la caja, de frente y con luz: es lo que verá.`}</p>
     </div>
     <p class="warn" id="err" hidden></p>
-    <button class="btn green" id="save">Guardar</button>
-    ${d ? '<button class="btn danger" id="del">Quitar esta pastilla</button>' : ''}`;
+    <button class="btn green" id="save">${tr`Guardar`}</button>
+    ${d ? `<button class="btn danger" id="del">${tr`Quitar esta pastilla`}</button>` : ''}`;
   bind();
+  app.querySelectorAll('[data-day]').forEach(b => b.onclick = () => {
+    const next = days ^ (1 << Number(b.dataset.day));
+    if (!next) return; // Al menos un día.
+    days = next;
+    b.setAttribute('aria-pressed', !!(days & (1 << Number(b.dataset.day))));
+  });
+  $('#box')?.addEventListener('change', e => { $('#stock').value = stockOf(e.target.value); stockChanged = false; });
+  $('#stock')?.addEventListener('input', () => { stockChanged = true; });
   $('#file').onchange = async e => {
     const f = e.target.files[0];
     if (!f) return;
@@ -1323,10 +1598,22 @@ function viewPillForm() {
   };
   $('#save').onclick = async () => {
     const [h, m] = ($('#tm').value || '').split(':').map(Number);
-    if (Number.isNaN(h) || Number.isNaN(m)) { $('#err').textContent = 'Elige la hora.'; $('#err').hidden = false; return; }
+    if (Number.isNaN(h) || Number.isNaN(m)) { $('#err').textContent = tr`Elige la hora.`; $('#err').hidden = false; return; }
     const args = { minutes: h * 60 + m, count: Number($('#cnt').value) };
     if (photo) args.photo = photo;
     if (d) args.id = d.id;
+    if (full) {
+      args.days = days;
+      const box = $('#box')?.value || '';
+      if (box) args.box = box;
+      else if (d) args.box = shared ? d.id : d.box; // Deja de compartir la caja.
+      // Solo si se ha cambiado: mientras tanto puede haberse tomado alguna.
+      if (stockChanged) {
+        const text = $('#stock').value.trim().replace(',', '.');
+        if (text && !(Number(text) >= 0)) { $('#err').textContent = tr`Escribe un número de pastillas.`; $('#err').hidden = false; return; }
+        args.stock = text ? Number(text) : null;
+      }
+    }
     $('#save').disabled = true;
     try {
       await send(d ? 'updatePill' : 'addPill', args, { timeout: 30000 });
@@ -1336,7 +1623,7 @@ function viewPillForm() {
     }
   };
   $('#del') && ($('#del').onclick = () => {
-    if (!confirm('¿Quitar esta pastilla de los avisos?')) return;
+    if (!confirm(tr`¿Quitar esta pastilla de los avisos?`)) return;
     send('removePill', { id: d.id }).then(() => go({ name: 'pills' })).catch(() => {});
   });
 }
@@ -1346,11 +1633,11 @@ function viewNews() {
   const layout = parseLayout(s.homeLayout);
   const shown = layout.some(e => e.item === 'NEWS' && e.visible);
   const chosen = new Set(s.news || []);
-  app.innerHTML = `${top('Periódicos', 'device')}
+  app.innerHTML = `${top(tr`Periódicos`, 'device')}
     <div class="card">
-      ${switchRow('nwon', 'Mostrar el botón Periódicos', shown)}
-      <p class="hint">La persona pasa de un periódico a otro con las flechas, baja por las noticias y toca una para verla en grande, escucharla o abrirla entera.</p>
-      <p class="warn">Gasta datos móviles: unos pocos MB cada vez que se abre un periódico.</p>
+      ${switchRow('nwon', tr`Mostrar el botón Periódicos`, shown)}
+      <p class="hint">${tr`La persona pasa de un periódico a otro con las flechas, baja por las noticias y toca una para verla en grande, escucharla o abrirla entera.`}</p>
+      <p class="warn">${tr`Gasta datos móviles: unos pocos MB cada vez que se abre un periódico.`}</p>
     </div>
     ${PAPER_GROUPS.map(([group, list]) => `<div class="label">${esc(group)}</div>
       <div class="card">${Object.entries(list).map(([id, name]) => switchRow('np' + id, name, chosen.has(id))).join('')}</div>`).join('')}`;
@@ -1368,21 +1655,21 @@ function viewNews() {
 /** Texto corto del estado de las actualizaciones del móvil (fila de la portada). */
 function updateSummary(s) {
   const u = s.update || {};
-  if (!u.configured) return [s.appVersion ? `LlamaditApp ${s.appVersion}` : 'Sin actualizaciones por internet', false];
+  if (!u.configured) return [s.appVersion ? `LlamaditApp ${s.appVersion}` : tr`Sin actualizaciones por internet`, false];
   switch (u.status) {
-    case 'available': return [`Versión nueva: ${u.available?.versionName || ''}`, true];
-    case 'downloading': return [`Descargando… ${u.progress ?? 0} %`, false];
-    case 'installing': return ['Instalando…', false];
-    case 'error': return ['No se ha podido actualizar', true];
-    default: return [`Al día · ${s.appVersion || ''}`, false];
+    case 'available': return [tr`Versión nueva: ${u.available?.versionName || ''}`, true];
+    case 'downloading': return [tr`Descargando… ${u.progress ?? 0} %`, false];
+    case 'installing': return [tr`Instalando…`, false];
+    case 'error': return [tr`No se ha podido actualizar`, true];
+    default: return [tr`Al día · ${s.appVersion || ''}`, false];
   }
 }
 
 /** Pide al móvil que instale la versión nueva (se queda en pantalla viendo el progreso). */
 function installUpdate() {
   const v = st().update?.available?.versionName || 'nueva';
-  if (!confirm(`¿Actualizar el móvil a la versión ${v}? LlamaditApp se cerrará un momento y volverá a abrirse sola. Si está en una llamada, esperará a que cuelgue.`)) return;
-  send('installUpdate', {}, { timeout: 40000 }).then(() => toast('Descargando la actualización…')).catch(() => {});
+  if (!confirm(tr`¿Actualizar el móvil a la versión ${v}? LlamaditApp se cerrará un momento y volverá a abrirse sola. Si está en una llamada, esperará a que cuelgue.`)) return;
+  send('installUpdate', {}, { timeout: 40000 }).then(() => toast(tr`Descargando la actualización…`)).catch(() => {});
 }
 
 /**
@@ -1397,48 +1684,123 @@ function viewUpdate() {
   const checked = u.checkedAt ? new Date(u.checkedAt) : null;
   let body;
   if (!u.configured) {
-    body = '<p class="hint">Esta versión de LlamaditApp no tiene actualizaciones por internet. Actualízala una vez con el instalador del ordenador.</p>';
+    body = `<p class="hint">${tr`Esta versión de LlamaditApp no tiene actualizaciones por internet. Actualízala una vez con el instalador del ordenador.`}</p>`;
   } else {
     const status = {
-      checking: '<p class="hint">Buscando una versión nueva…</p>',
-      downloading: `<p class="hint">Descargando la ${esc(a?.versionName)}… ${u.progress ?? 0} %</p><div class="progress"><i style="width:${u.progress ?? 0}%"></i></div>`,
-      installing: '<p class="hint">Instalando… LlamaditApp se cerrará y volverá a abrirse sola en unos segundos.</p>',
-      error: `<p class="warn">No se ha podido actualizar: ${esc(u.error)}</p>`,
-      available: `<p class="warn">Hay una versión nueva: ${esc(a?.versionName)}</p>${a?.notes ? `<p class="hint">${esc(a.notes)}</p>` : ''}`
-    }[u.status] || '<p class="hint">Tiene la última versión.</p>';
+      checking: `<p class="hint">${tr`Buscando una versión nueva…`}</p>`,
+      downloading: `<p class="hint">${tr`Descargando la ${esc(a?.versionName)}… ${u.progress ?? 0} %`}</p><div class="progress"><i style="width:${u.progress ?? 0}%"></i></div>`,
+      installing: `<p class="hint">${tr`Instalando… LlamaditApp se cerrará y volverá a abrirse sola en unos segundos.`}</p>`,
+      error: `<p class="warn">${tr`No se ha podido actualizar: ${esc(u.error)}`}</p>`,
+      available: `<p class="warn">${tr`Hay una versión nueva: ${esc(a?.versionName)}`}</p>${a?.notes ? `<p class="hint">${esc(a.notes)}</p>` : ''}`
+    }[u.status] || `<p class="hint">${tr`Tiene la última versión.`}</p>`;
     const busy = ['checking', 'downloading', 'installing'].includes(u.status);
     body = `${status}
-      ${a && (u.status === 'available' || u.status === 'error') ? '<button class="btn green" id="install">Actualizar el móvil</button>' : ''}
-      ${busy ? '' : '<button class="btn" id="check">Buscar actualizaciones</button>'}
-      <p class="hint">${checked ? `Última comprobación: ${esc(when(checked))}. ` : ''}El móvil mira una vez al día si hay una versión nueva, pero nunca se actualiza solo: lo decides tú.</p>`;
+      ${a && (u.status === 'available' || u.status === 'error') ? `<button class="btn green" id="install">${tr`Actualizar el móvil`}</button>` : ''}
+      ${busy ? '' : `<button class="btn" id="check">${tr`Buscar actualizaciones`}</button>`}
+      <p class="hint">${checked ? tr`Última comprobación: ${esc(when(checked))}.` + '</p><p class="hint">' : ''}${tr`El móvil mira una vez al día si hay una versión nueva, pero nunca se actualiza solo: lo decides tú.`}</p>`;
   }
   const native = window.LlamaditApp?.appVersion ? window.LlamaditApp.appVersion() : '';
-  app.innerHTML = `${top('Actualizaciones', 'device')}
-    <div class="label">Móvil de ${esc(s.name || 'la persona')}</div>
+  app.innerHTML = `${top(tr`Actualizaciones`, 'device')}
+    <div class="label">${tr`Móvil de ${esc(s.name || tr`la persona`)}`}</div>
     <div class="card">
       <p><b>LlamaditApp ${esc(s.appVersion || '')}</b></p>
       ${body}
     </div>
-    ${native ? `<div class="label">Esta app del cuidador</div>
+    ${native ? `<div class="label">${tr`Esta app del cuidador`}</div>
     <div class="card">
-      <p><b>App del cuidador ${esc(native)}</b></p>
-      <button class="btn" id="appcheck">Buscar actualizaciones de esta app</button>
-      <p class="hint">La app mira sola si hay una versión nueva y te avisa. La primera vez Android te pedirá que confirmes la instalación; después ya no.</p>
+      <p><b>${tr`App del cuidador`} ${esc(native)}</b></p>
+      <button class="btn" id="appcheck">${tr`Buscar actualizaciones de esta app`}</button>
+      <p class="hint">${tr`La app mira sola si hay una versión nueva y te avisa. La primera vez Android te pedirá que confirmes la instalación; después ya no.`}</p>
     </div>` : ''}`;
   bind();
   $('#install')?.addEventListener('click', installUpdate);
   $('#check')?.addEventListener('click', () => send('checkUpdate', {}, { quiet: true, timeout: 40000 })
-    .then(r => toast(r.available ? `Hay una versión nueva: ${r.available}` : 'Tiene la última versión'))
+    .then(r => toast(r.available ? tr`Hay una versión nueva: ${r.available}` : tr`Tiene la última versión`))
     .catch(() => {}));
   $('#appcheck')?.addEventListener('click', () => window.LlamaditApp.checkAppUpdate());
 }
 
+/**
+ * Copia de seguridad: el móvil la guarda sola cada día en el proyecto de la familia
+ * (`events/backup` con los ajustes y `events/backup_<huella>` con cada foto). Para ponerla en
+ * otro móvil, esta página la lee y se la reenvía por partes: un móvil no puede leer los datos
+ * de otro, pero su cuidador sí. Vale también entre familias distintas.
+ */
+function viewBackup() {
+  S.view.form = true;
+  const { pid, id } = S.cur;
+  const s = st();
+  const copies = allDevices().filter(d => d.data.state?.backup?.at)
+    .sort((a, b) => (b.id !== id) - (a.id !== id) || b.data.state.backup.at - a.data.state.backup.at);
+  app.innerHTML = `${top(tr`Copia de seguridad`, 'device')}
+    <div class="card">
+      <p><b>${s.backup?.at ? tr`Última copia de este móvil: ${esc(when(new Date(s.backup.at)))}` : tr`Este móvil aún no tiene ninguna copia.`}</b></p>
+      <p class="hint">${tr`Lleva las personas con sus fotos, el SOS, la pantalla principal, las pastillas, la radio, los ejercicios y la casa. El PIN no se incluye.`}</p>
+      <p class="hint">${s.backup?.auto === false ? tr`La copia automática está apagada en el panel del móvil.` : tr`El móvil la hace solo cada día, en el proyecto de Firebase de la familia.`}</p>
+      <button class="btn" id="now">${tr`Hacer una copia ahora`}</button>
+    </div>
+    <div class="label">${tr`Poner una copia en este móvil`}</div>
+    <div class="card">
+      <p class="hint">${tr`Para un móvil nuevo o recién restablecido: vincúlalo y elige aquí la copia del móvil de antes. No quites el móvil antiguo de tu lista hasta haberla restaurado.`}</p>
+      ${copies.map((d, i) => `<button class="btn" data-copy="${i}">${esc(d.id === id ? tr`Este mismo móvil` : deviceName(d))}<br><small>${esc(when(new Date(d.data.state.backup.at)))} · ${d.data.state.backup.people === 1 ? tr`1 persona` : tr`${d.data.state.backup.people} personas`}</small></button>`).join('')
+        || `<p class="warn">${tr`Ninguno de tus móviles tiene una copia todavía.`}</p>`}
+      <p id="progress" class="hint" hidden></p>
+    </div>`;
+  bind();
+  $('#now').onclick = () => {
+    $('#now').disabled = true;
+    send('backupNow', {}, { timeout: 60000 }).catch(() => {}).finally(() => {
+      // El móvil publica la fecha nueva un momento después.
+      setTimeout(() => { if (S.view.name === 'backup' && !S.restoring) render(true); }, 4000);
+    });
+  };
+  app.querySelectorAll('[data-copy]').forEach(b => {
+    b.disabled = !!S.restoring;
+    b.onclick = () => restoreBackup(copies[+b.dataset.copy], pid, id);
+  });
+}
+
+async function restoreBackup(from, pid, id) {
+  if (S.restoring) return;
+  const target = deviceName({ pid, id, data: { state: st() } });
+  if (!confirm(tr`¿Poner en «${target}» la copia de «${deviceName(from)}»? Sus ajustes se cambiarán por los de la copia. Las personas que ya tiene no se borran.`)) return;
+  S.restoring = true;
+  app.querySelectorAll('[data-copy], #now').forEach(b => { b.disabled = true; });
+  const show = text => { const p = $('#progress'); if (p) { p.hidden = false; p.textContent = text; } };
+  const slow = setTimeout(() => toast(tr`Puede tardar un poco. No cierres la app.`, 6000), 20000);
+  try {
+    show(tr`Leyendo la copia…`);
+    const docs = n => doc(P[from.pid].db, 'devices', from.id, 'events', n);
+    const json = (await getDoc(docs('backup'))).data()?.json;
+    if (!json) throw new Error(tr`No se encuentra la copia.`);
+    const files = [...new Set(Object.values(JSON.parse(json).files || {}))];
+    for (const [i, sha] of files.entries()) {
+      show(tr`Enviando las fotos: ${i + 1} de ${files.length}…`);
+      const data = (await getDoc(docs(`backup_${sha}`))).data()?.data;
+      if (!data) throw new Error(tr`Falta una foto de la copia. Haz una copia nueva y vuelve a probar.`);
+      await sendTo(pid, id, 'restoreFile', { sha, data }, { quiet: true });
+    }
+    show(tr`Poniendo los ajustes…`);
+    const r = await sendTo(pid, id, 'restoreBackup', { json }, { quiet: true });
+    show(tr`Copia restaurada ✓ Personas: ${r.people}. Pastillas: ${r.pills}.`);
+    toast(tr`Copia restaurada ✓`);
+  } catch (e) {
+    console.warn('restoreBackup', e);
+    show(tr`No se ha podido restaurar: ${e.message}`);
+    toast(tr`No se ha podido restaurar: ${e.message}`, 6000);
+  } finally {
+    clearTimeout(slow);
+    S.restoring = false;
+    app.querySelectorAll('[data-copy], #now').forEach(b => { b.disabled = false; });
+  }
+}
+
 function viewConnection() {
   const s = st();
-  app.innerHTML = `${top('Conexión', 'device')}
+  app.innerHTML = `${top(tr`Conexión`, 'device')}
     <div class="card">
       ${switchRow('wifi', 'Wi-Fi', s.wifi)}
-      <p class="hint">Apagado, el móvil solo usa los datos móviles (y la gestión a distancia sigue funcionando por ellos). La red Wi-Fi se elige en el propio móvil.</p>
+      <p class="hint">${tr`Apagado, el móvil solo usa los datos móviles (y la gestión a distancia sigue funcionando por ellos). La red Wi-Fi se elige en el propio móvil.`}</p>
     </div>`;
   bind();
   $('#wifi').onchange = e => send('setWifi', { on: e.target.checked }).catch(() => {});
@@ -1448,25 +1810,32 @@ function viewSettings() {
   const s = st();
   const names = S.device.caregiverNames || {};
   S.view.form = true;
-  app.innerHTML = `${top('Vinculación', 'device')}
+  app.innerHTML = `${top(tr`Vinculación`, 'device')}
     <div class="card">
-      <label class="field">Nombre de la persona<input id="nm" type="text" maxlength="40" value="${esc(s.name || '')}"></label>
-      <button class="btn" id="savenm">Guardar el nombre</button>
+      <label class="field">${tr`Nombre en mi lista`}<input id="alias" type="text" maxlength="40" placeholder="${esc(s.name || '')}" value="${esc(aliases[aliasKey(S.cur.pid, S.cur.id)] || '')}"></label>
+      <p class="hint">${tr`Solo lo ves tú, para distinguir tus móviles (por ejemplo «Abuela Rosa · Sevilla»). Vacío = el nombre del móvil.`}</p>
+      <button class="btn" id="savealias">${tr`Guardar`}</button>
     </div>
-    <div class="label">Cuidadores vinculados</div>
-    <div class="card">${(S.device.caregivers || []).map(u => `<div>${esc(names[u] || 'Sin nombre')}${u === cur().uid ? ' <span class="ok">(tú)</span>' : ''}</div>`).join('')}
-    </div>
-    <div class="label">Proyecto de la familia</div>
     <div class="card">
-      <p class="hint">Proyecto de Firebase: <b>${esc(cur().pid)}</b></p>
-      <button class="btn" id="share">Invitar a otro cuidador</button>
-      <button class="btn" id="link">Añadir otro móvil de esta familia</button>
+      <label class="field">${tr`Nombre de la persona`}<input id="nm" type="text" maxlength="40" value="${esc(s.name || '')}"></label>
+      <p class="hint">${tr`Es el nombre del móvil: lo ven todos los cuidadores.`}</p>
+      <button class="btn" id="savenm">${tr`Guardar el nombre`}</button>
     </div>
-    <button class="btn danger" id="unlink">Quitar este móvil de mi lista</button>`;
+    <div class="label">${tr`Cuidadores vinculados`}</div>
+    <div class="card">${(S.device.caregivers || []).map(u => `<div>${esc(names[u] || tr`Sin nombre`)}${u === cur().uid ? ` <span class="ok">${tr`(tú)`}</span>` : ''}</div>`).join('')}
+    </div>
+    <div class="label">${tr`Proyecto de la familia`}</div>
+    <div class="card">
+      <p class="hint">${tr`Proyecto de Firebase: <b>${esc(cur().pid)}</b>`}</p>
+      <button class="btn" id="share">${tr`Invitar a otro cuidador`}</button>
+      <button class="btn" id="link">${tr`Añadir otro móvil de esta familia`}</button>
+    </div>
+    <button class="btn danger" id="unlink">${tr`Quitar este móvil de mi lista`}</button>`;
   bind();
   $('#share').onclick = () => go({ name: 'share', form: true, back: 'settings', pid: cur().pid });
   $('#link').onclick = () => go({ name: 'link', form: true, pid: cur().pid });
   $('#savenm').onclick = () => send('setName', { name: $('#nm').value }).catch(() => {});
+  $('#savealias').onclick = () => { setAlias(S.cur.pid, S.cur.id, $('#alias').value); toast(tr`Nombre guardado`); };
   $('#unlink').onclick = async () => {
     const { pid, id } = S.cur;
     await removeDevice(pid, id);

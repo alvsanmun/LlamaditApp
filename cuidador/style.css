@@ -186,9 +186,9 @@ input:focus, select:focus { outline: 2px solid var(--accent); border-color: var(
 #toast {
   position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(150%);
   background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 700;
-  max-width: calc(100% - 32px); transition: transform .2s; z-index: 10; text-align: center;
+  max-width: calc(100% - 32px); transition: transform .2s, visibility .2s; visibility: hidden; z-index: 10; text-align: center;
 }
-#toast.show { transform: translateX(-50%) translateY(0); }
+#toast.show { visibility: visible; transform: translateX(-50%) translateY(0); }
 
 .photo-pick { display: flex; gap: 14px; align-items: center; }
 .photo-pick .ph { width: 96px; height: 96px; border-radius: 24px; background: #D9DEE4; object-fit: cover; display: grid; place-items: center; color: #9AA4AF; overflow: hidden; flex: none; }
@@ -247,6 +247,9 @@ textarea:focus { outline: 2px solid var(--accent); border-color: var(--accent); 
   box-shadow: 0 1px 2px rgba(0,0,0,.12); margin-bottom: 10px; padding-right: 10px;
   border-left: 6px solid var(--green);
 }
+.dev-card.editing { flex-wrap: wrap; padding-bottom: 10px; }
+.dev-edit { flex-basis: 100%; padding-left: 12px; }
+.dev-edit .btn.small { width: 100%; }
 .dev-card.lvl-warn { border-left-color: #F9A825; }
 .dev-card.lvl-bad { border-left-color: var(--red); }
 .dev-main {
@@ -283,3 +286,33 @@ textarea:focus { outline: 2px solid var(--accent); border-color: var(--accent); 
 .chip.lvl-bad { border-color: var(--red); color: var(--red); }
 .chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
 #app > .btn, #app > .row2 { margin-bottom: 10px; }
+
+/* Pasos de "Conectar con Google". */
+.steps .step { display: flex; align-items: center; gap: 12px; padding: 8px 0; color: var(--muted); font-weight: 700; }
+.steps .step .mark { width: 28px; height: 28px; border-radius: 50%; border: 2px solid #CFD8DC; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.steps .step.run { color: inherit; }
+.steps .step.run .mark { border-color: var(--blue, #1565C0); animation: pulse 1s infinite alternate; }
+.steps .step.ok { color: inherit; }
+.steps .step.ok .mark { background: var(--green); border-color: var(--green); color: #fff; }
+.steps .step.fail .mark { border-color: var(--red); }
+@keyframes pulse { from { opacity: .4; } to { opacity: 1; } }
+
+/* Resumen semanal */
+.week { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 4px; margin: 8px 0; }
+.week caption { text-align: left; font-size: 14px; color: var(--muted); padding: 0 4px 2px; }
+.week th { font-size: 12px; font-weight: 700; color: var(--muted); }
+.week td { height: 40px; text-align: center; font-size: 14px; font-weight: 800; border-radius: 10px; background: #F0F2F5; font-variant-numeric: tabular-nums; }
+.week td.good { background: #E3F2E5; color: #1B5E20; }
+.week td.warn { background: #FFF3E0; color: #A34700; }
+.week td.bad { background: #FDE7E7; color: #B71C1C; }
+
+/* Pastillas: días y existencias */
+.days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.days button { height: 48px; padding: 0; border: 2px solid transparent; border-radius: 12px; background: #F0F2F5; color: var(--muted); font: inherit; font-weight: 800; text-transform: uppercase; cursor: pointer; }
+.days button[aria-pressed="true"] { background: #E3F2FD; border-color: #1565C0; color: var(--ink); }
+.pill-row small { display: block; font-size: 14px; font-weight: 600; color: var(--muted); }
+.pill-row small.low { color: #B71C1C; }
+
+label.field.lang { flex-direction: row; align-items: center; gap: 8px; max-width: 240px; margin: 12px auto; }
+.lang .ico { width: 22px; height: 22px; flex: none; }
+.lang select { margin: 0; flex: 1; }

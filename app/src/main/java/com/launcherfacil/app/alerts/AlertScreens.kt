@@ -172,10 +172,10 @@ private fun DrawScope.bolt(center: Offset, height: Float, color: Color) {
  * El botón gris del reloj lo deja para luego: el aviso vuelve a los 15 minutos.
  */
 @Composable
-fun PillsAlertScreen(minutes: Int, version: Int, onDone: (answers: Map<String, Boolean>) -> Unit, onLater: () -> Unit) {
+fun PillsAlertScreen(minutes: Int, date: java.time.LocalDate?, version: Int, onDone: (answers: Map<String, Boolean>) -> Unit, onLater: () -> Unit) {
     val context = LocalContext.current
     val store = remember { PillStore(context) }
-    val doses = remember(minutes, version) { store.dosesAt(minutes) }
+    val doses = remember(minutes, version) { if (date == null) store.dosesAt(minutes) else store.dosesDue(minutes, date) }
     var index by remember(minutes, version) { mutableIntStateOf(0) }
     var finished by remember(minutes, version) { mutableStateOf(false) }
     // Lo que ha contestado en cada caja: true = tomada, false = no se la toma.

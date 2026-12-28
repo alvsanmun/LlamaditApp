@@ -18,4 +18,16 @@
     <string name="app_update_channel">Zaintzailearen aplikazioaren bertsio berriak</string>
     <string name="app_update_notification">%1$s bertsioa eskuragarri dago. Ukitu eguneratzeko.</string>
     <string name="app_update_not_configured">Bertsio honek ez du interneteko eguneratzerik.</string>
+
+    <!-- Notificaciones de los móviles (Alerts.kt) -->
+    <string name="alert_channel_sos">SOS</string>
+    <string name="alert_channel">Mugikorren abisuak</string>
+    <string name="alert_sos">SOS botoia sakatu du!</string>
+    <string name="alert_pills_missed">Ez ditu berretsi pilulak (%1$s)</string>
+    <string name="alert_pills_skipped">Pilulak ez dituela hartuko esan du (%1$s)</string>
+    <string name="alert_pills_low">Pilula gutxi geratzen dira: %1$s (%2$d egunerako)</string>
+    <string name="alert_battery">Bateria baxua (%% %1$d)</string>
+    <string name="alert_go_home">Etxera itzuli sakatu du</string>
+    <string name="alert_arrived">Etxera iritsi da</string>
+    <string name="alert_offline">Seinalerik gabe: %1$s. Itzalita edo estaldurarik gabe egon daiteke</string>
 </resources>

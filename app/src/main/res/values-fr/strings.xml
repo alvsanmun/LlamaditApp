@@ -423,4 +423,36 @@
     <string name="update_hint">Le téléphone vérifie une fois par jour s\'il y a une nouvelle version, mais ne l\'installe jamais tout seul : c\'est vous qui l\'installez ici ou depuis l\'appli ou le site de l\'aidant.</string>
     <string name="update_hint_owner">Elle s\'installe sans rien demander et tout reste comme avant.</string>
     <string name="update_hint_not_owner">Sans le mode kiosque (Device Owner), Android vous demandera de confirmer l\'installation.</string>
+    <string name="pills_days">Jours</string>
+    <string name="pills_box">Boîte</string>
+    <string name="pills_box_hint">Si c\'est le même médicament qu\'à une autre heure, choisissez-le ici : ils partagent la boîte et le reste est compté ensemble.</string>
+    <string name="pills_box_own">Sa propre boîte</string>
+    <string name="pills_stock">Combien il en reste (facultatif)</string>
+    <string name="pills_stock_hint">Indiquez combien il y en a maintenant. Ils sont décomptés à chaque prise et l\'aidant est prévenu quand il en reste pour %1$d jours ou moins. Quand vous achetez une autre boîte, ajoutez-la ici. Laissez vide pour ne pas compter.</string>
+    <string name="pills_stock_left">Il en reste %1$s (pour %2$d jours)</string>
+    <string name="pills_low_summary">Il reste peu de médicaments</string>
+    <!-- Copia de seguridad / Backup -->
+    <string name="cg_backup">Sauvegarde</string>
+    <string name="backup_sub">Tout enregistrer ou le transférer sur un autre téléphone</string>
+    <string name="backup_last">Dernière sauvegarde : %1$s</string>
+    <string name="backup_none">Aucune sauvegarde pour l\'instant</string>
+    <string name="backup_hint">Enregistre les personnes et leurs photos, le SOS, l\'écran principal, les médicaments, la radio, les exercices et la maison. Utile si le téléphone casse ou est réinitialisé. Le code PIN n\'est pas inclus.</string>
+    <string name="backup_working">Un instant…</string>
+    <string name="backup_file_title">Dans un fichier</string>
+    <string name="backup_file_hint">Enregistrez-le hors de ce téléphone, par exemple dans Google Drive, ou envoyez-le sur le vôtre.</string>
+    <string name="backup_save">Enregistrer une sauvegarde dans un fichier</string>
+    <string name="backup_restore">Restaurer depuis un fichier</string>
+    <string name="backup_file_warn">Le fichier contient des noms, des numéros, l\'adresse et les médicaments : gardez-le là où vous seul pouvez l\'ouvrir.</string>
+    <string name="backup_saved">Sauvegarde enregistrée ✓</string>
+    <string name="backup_failed">Impossible d\'enregistrer le fichier.</string>
+    <string name="backup_invalid">Ce fichier n\'est pas une sauvegarde de LlamaditApp ou il est endommagé.</string>
+    <string name="backup_remote_off">Avec la gestion à distance activée, la sauvegarde se fait toute seule chaque jour dans le projet de votre famille.</string>
+    <string name="backup_auto">Sauvegarde automatique chaque jour</string>
+    <string name="backup_remote_hint">Elle est enregistrée dans le projet Firebase de votre famille. Pour la mettre sur un nouveau téléphone, associez-le et utilisez « Sauvegarde » dans l\'application de l\'aidant.</string>
+    <string name="backup_now">Sauvegarder maintenant</string>
+    <string name="backup_done">Sauvegarde faite ✓</string>
+    <string name="backup_no_connection">Impossible de faire la sauvegarde. Vérifiez la connexion.</string>
+    <string name="backup_confirm">La sauvegarde contient %1$d personnes. Les réglages de ce téléphone seront remplacés par ceux de la sauvegarde. Les personnes déjà présentes ne sont pas supprimées et le code PIN reste le même. Continuer ?</string>
+    <string name="backup_restore_ok">Restaurer</string>
+    <string name="backup_restored">Sauvegarde restaurée ✓ Personnes : %1$d. Médicaments : %2$d.</string>
 </resources>

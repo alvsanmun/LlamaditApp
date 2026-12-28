@@ -127,6 +127,8 @@ suspend fun countNewMissedCalls(context: Context): Int = withContext(Dispatchers
 /** Borra todas las llamadas perdidas del registro del teléfono (no las demás llamadas). */
 suspend fun deleteMissedCalls(context: Context): Int = withContext(Dispatchers.IO) {
     try {
+        // Antes de borrarlas se cuentan para el resumen semanal del cuidador.
+        com.launcherfacil.app.alerts.WeekStats.countMissedCalls(context)
         context.contentResolver.delete(CallLog.Calls.CONTENT_URI, MISSED, null)
     } catch (e: SecurityException) {
         Log.w(TAG, "Sin permiso para borrar las llamadas perdidas", e)

@@ -10,6 +10,7 @@ camerax = "1.4.1"
 firebaseBom = "33.7.0"
 coroutinesPlayServices = "1.9.0"
 zxing = "3.5.3"
+playServicesAuth = "21.3.0"
 webkit = "1.12.1"
 activity = "1.9.3"
 
@@ -31,6 +32,7 @@ firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.r
 firebase-auth = { group = "com.google.firebase", name = "firebase-auth" }
 firebase-firestore = { group = "com.google.firebase", name = "firebase-firestore" }
 kotlinx-coroutines-play-services = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-play-services", version.ref = "coroutinesPlayServices" }
+play-services-auth = { group = "com.google.android.gms", name = "play-services-auth", version.ref = "playServicesAuth" }
 zxing-core = { group = "com.google.zxing", name = "core", version.ref = "zxing" }
 androidx-webkit = { group = "androidx.webkit", name = "webkit", version.ref = "webkit" }
 androidx-activity-ktx = { group = "androidx.activity", name = "activity-ktx", version.ref = "activity" }

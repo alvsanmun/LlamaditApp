@@ -423,4 +423,36 @@
     <string name="update_hint">O telemóvel verifica uma vez por dia se há uma versão nova, mas nunca a instala sozinho: é você que a instala aqui ou a partir da app ou do site do cuidador.</string>
     <string name="update_hint_owner">Instala-se sem perguntar e fica tudo como está.</string>
     <string name="update_hint_not_owner">Sem o modo quiosque (Device Owner), o Android vai pedir-lhe que confirme a instalação.</string>
+    <string name="pills_days">Dias</string>
+    <string name="pills_box">Caixa</string>
+    <string name="pills_box_hint">Se for o mesmo comprimido de outra hora, escolha-o aqui: partilham a caixa e os que restam são contados em conjunto.</string>
+    <string name="pills_box_own">A sua própria caixa</string>
+    <string name="pills_stock">Quantos restam (opcional)</string>
+    <string name="pills_stock_hint">Escreva quantos há agora. São descontados à medida que são tomados e o cuidador é avisado quando restarem para %1$d dias ou menos. Ao comprar outra caixa, some-a aqui. Deixe vazio se não quiser manter a contagem.</string>
+    <string name="pills_stock_left">Restam %1$s (para %2$d dias)</string>
+    <string name="pills_low_summary">Restam poucos comprimidos</string>
+    <!-- Copia de seguridad / Backup -->
+    <string name="cg_backup">Cópia de segurança</string>
+    <string name="backup_sub">Guardar tudo ou passar para outro telemóvel</string>
+    <string name="backup_last">Última cópia: %1$s</string>
+    <string name="backup_none">Ainda não há nenhuma cópia</string>
+    <string name="backup_hint">Guarda as pessoas e as suas fotos, o SOS, o ecrã principal, os comprimidos, a rádio, os exercícios e a casa. Serve para o caso de o telemóvel se avariar ou ser reposto. O PIN não é incluído.</string>
+    <string name="backup_working">Um momento…</string>
+    <string name="backup_file_title">Num ficheiro</string>
+    <string name="backup_file_hint">Guarde-o fora deste telemóvel, por exemplo no Google Drive, ou envie-o para o seu.</string>
+    <string name="backup_save">Guardar uma cópia num ficheiro</string>
+    <string name="backup_restore">Restaurar a partir de um ficheiro</string>
+    <string name="backup_file_warn">O ficheiro contém nomes, telefones, a morada e os comprimidos: guarde-o onde só você o possa abrir.</string>
+    <string name="backup_saved">Cópia guardada ✓</string>
+    <string name="backup_failed">Não foi possível guardar o ficheiro.</string>
+    <string name="backup_invalid">Este ficheiro não é uma cópia do LlamaditApp ou está danificado.</string>
+    <string name="backup_remote_off">Com a gestão à distância ativada, a cópia é feita sozinha todos os dias no projeto da sua família.</string>
+    <string name="backup_auto">Cópia automática todos os dias</string>
+    <string name="backup_remote_hint">Fica guardada no projeto Firebase da sua família. Para a pôr num telemóvel novo, associe-o e use «Cópia de segurança» na app do cuidador.</string>
+    <string name="backup_now">Fazer uma cópia agora</string>
+    <string name="backup_done">Cópia feita ✓</string>
+    <string name="backup_no_connection">Não foi possível fazer a cópia. Verifique a ligação.</string>
+    <string name="backup_confirm">A cópia tem %1$d pessoas. As definições deste telemóvel serão substituídas pelas da cópia. As pessoas que já cá estão não são apagadas e o PIN continua o mesmo. Continuar?</string>
+    <string name="backup_restore_ok">Restaurar</string>
+    <string name="backup_restored">Cópia restaurada ✓ Pessoas: %1$d. Comprimidos: %2$d.</string>
 </resources>

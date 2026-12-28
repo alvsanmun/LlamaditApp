@@ -36,6 +36,7 @@ import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.ListenerRegistration
 import com.google.firebase.firestore.SetOptions
+import com.launcherfacil.app.backup.Backup
 import com.launcherfacil.app.config.CaregiverSettings
 import com.launcherfacil.app.ui.toBatteryState
 import com.launcherfacil.app.update.Updater
@@ -85,6 +86,8 @@ object Remote {
     private const val FIREBASE_APP = "family"
     private const val QR_PREFIX = "LLAMADITAPP:"
     private const val HEARTBEAT_MS = 30 * 60_000L
+    private const val BACKUP_DELAY_MS = 60_000L
+    private const val BACKUP_TIMEOUT_MS = 5 * 60_000L
 
     enum class Status { OFF, CONNECTING, ONLINE, ERROR }
 
@@ -173,12 +176,16 @@ object Remote {
                 watchLocalChanges(app)
                 publish(app)
                 _status.value = Status.ONLINE
+                HeartbeatReceiver.schedule(app)
                 Updater.reportIfUpdated(app)
                 Updater.checkIfDue(app)
+                // La copia diaria va aparte: con muchas fotos y poca cobertura puede tardar.
+                launch { delay(BACKUP_DELAY_MS); backup(app) }
                 while (isActive) {
                     delay(HEARTBEAT_MS)
                     Updater.checkIfDue(app)
                     publish(app)
+                    launch { backup(app) }
                 }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
@@ -353,6 +360,27 @@ object Remote {
         if (job?.isActive != true) return
         publishJob?.cancel()
         withTimeoutOrNull(10_000) { publish(context.applicationContext) }
+    }
+
+    /**
+     * Copia de seguridad en el Firebase de la familia: una vez al día, o ya con [force].
+     * Devuelve si hay una copia nueva.
+     */
+    suspend fun backup(context: Context, force: Boolean = false): Boolean {
+        val id = deviceId ?: return false
+        return try {
+            val device = db().collection("devices").document(id)
+            val done = withTimeoutOrNull(BACKUP_TIMEOUT_MS) {
+                if (force) Backup.upload(context, device) else Backup.uploadIfDue(context, device)
+            } ?: false
+            if (done) publishSoon(context)
+            done
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w(TAG, "No se pudo hacer la copia de seguridad", e)
+            false
+        }
     }
 
     private suspend fun publish(context: Context) {

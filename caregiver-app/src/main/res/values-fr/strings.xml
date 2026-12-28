@@ -18,4 +18,16 @@
     <string name="app_update_channel">Nouvelles versions de l\'app de l\'aidant</string>
     <string name="app_update_notification">La version %1$s est disponible. Touchez pour mettre à jour.</string>
     <string name="app_update_not_configured">Cette version n\'a pas de mises à jour par internet.</string>
+
+    <!-- Notificaciones de los móviles (Alerts.kt) -->
+    <string name="alert_channel_sos">SOS</string>
+    <string name="alert_channel">Alertes des téléphones</string>
+    <string name="alert_sos">Le bouton SOS a été actionné !</string>
+    <string name="alert_pills_missed">N\'a pas confirmé les médicaments de %1$s</string>
+    <string name="alert_pills_skipped">A dit ne pas prendre les médicaments de %1$s</string>
+    <string name="alert_pills_low">Il reste peu de médicaments de %1$s (pour %2$d jours)</string>
+    <string name="alert_battery">Batterie faible (%1$d %%)</string>
+    <string name="alert_go_home">A appuyé sur Rentrer à la maison</string>
+    <string name="alert_arrived">La personne est arrivée à la maison</string>
+    <string name="alert_offline">Aucun signal depuis %1$s : il est peut-être éteint ou sans réseau</string>
 </resources>

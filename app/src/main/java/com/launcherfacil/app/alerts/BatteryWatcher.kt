@@ -66,6 +66,7 @@ object BatteryWatcher {
     private fun onBattery(context: Context, intent: Intent) {
         val battery = intent.toBatteryState()
         percent = battery.percent
+        WeekStats.onBattery(context, battery.percent)
         // Enchufado aunque aún no diga "cargando" (lo primero que cambia al conectar el cable).
         val plugged = battery.charging || intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0
         _charging.value = plugged

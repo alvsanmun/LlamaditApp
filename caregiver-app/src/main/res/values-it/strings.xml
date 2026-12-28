@@ -18,4 +18,16 @@
     <string name="app_update_channel">Nuove versioni dell\'app del caregiver</string>
     <string name="app_update_notification">È disponibile la versione %1$s. Tocca per aggiornare.</string>
     <string name="app_update_not_configured">Questa versione non ha aggiornamenti via internet.</string>
+
+    <!-- Notificaciones de los móviles (Alerts.kt) -->
+    <string name="alert_channel_sos">SOS</string>
+    <string name="alert_channel">Avvisi dai telefoni</string>
+    <string name="alert_sos">Ha premuto l\'SOS!</string>
+    <string name="alert_pills_missed">Non ha confermato le pastiglie delle %1$s</string>
+    <string name="alert_pills_skipped">Ha detto che non prende le pastiglie delle %1$s</string>
+    <string name="alert_pills_low">Restano poche pastiglie delle %1$s (per %2$d giorni)</string>
+    <string name="alert_battery">Batteria scarica (%1$d %%)</string>
+    <string name="alert_go_home">Ha premuto Torna a casa</string>
+    <string name="alert_arrived">La persona è arrivata a casa</string>
+    <string name="alert_offline">Nessun segnale da %1$s: potrebbe essere spento o senza rete</string>
 </resources>

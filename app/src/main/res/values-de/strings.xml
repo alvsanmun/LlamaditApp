@@ -423,4 +423,36 @@
     <string name="update_hint">Das Handy prüft einmal täglich, ob es eine neue Version gibt, installiert sie aber nie selbst: Sie installieren sie hier oder über die App oder Website für Betreuer.</string>
     <string name="update_hint_owner">Sie wird ohne Rückfrage installiert, und alles bleibt, wie es ist.</string>
     <string name="update_hint_not_owner">Ohne Kioskmodus (Device Owner) fragt Android, ob Sie die Installation bestätigen.</string>
+    <string name="pills_days">Tage</string>
+    <string name="pills_box">Packung</string>
+    <string name="pills_box_hint">Ist es dieselbe Tablette wie zu einer anderen Uhrzeit, wählen Sie sie hier: Sie teilen sich die Packung, und der Rest wird gemeinsam gezählt.</string>
+    <string name="pills_box_own">Eigene Packung</string>
+    <string name="pills_stock">Wie viele noch da sind (optional)</string>
+    <string name="pills_stock_hint">Geben Sie an, wie viele es jetzt sind. Sie werden bei der Einnahme abgezogen, und die Betreuungsperson wird benachrichtigt, wenn sie nur noch für %1$d Tage oder weniger reichen. Neue Packungen hier dazuzählen. Leer lassen, um nicht mitzuzählen.</string>
+    <string name="pills_stock_left">Noch %1$s (für %2$d Tage)</string>
+    <string name="pills_low_summary">Nur noch wenige Tabletten</string>
+    <!-- Copia de seguridad / Backup -->
+    <string name="cg_backup">Sicherung</string>
+    <string name="backup_sub">Alles speichern oder auf ein anderes Handy übertragen</string>
+    <string name="backup_last">Letzte Sicherung: %1$s</string>
+    <string name="backup_none">Noch keine Sicherung</string>
+    <string name="backup_hint">Speichert die Personen und ihre Fotos, den Notruf, den Hauptbildschirm, Tabletten, Radio, Übungen und das Zuhause. Nützlich, wenn das Handy kaputtgeht oder zurückgesetzt wird. Die PIN ist nicht enthalten.</string>
+    <string name="backup_working">Einen Moment…</string>
+    <string name="backup_file_title">In einer Datei</string>
+    <string name="backup_file_hint">Speichern Sie sie außerhalb dieses Handys, zum Beispiel in Google Drive, oder senden Sie sie an Ihr eigenes.</string>
+    <string name="backup_save">Sicherung in einer Datei speichern</string>
+    <string name="backup_restore">Aus einer Datei wiederherstellen</string>
+    <string name="backup_file_warn">Die Datei enthält Namen, Telefonnummern, die Adresse und die Tabletten: Bewahren Sie sie so auf, dass nur Sie sie öffnen können.</string>
+    <string name="backup_saved">Sicherung gespeichert ✓</string>
+    <string name="backup_failed">Die Datei konnte nicht gespeichert werden.</string>
+    <string name="backup_invalid">Diese Datei ist keine Sicherung von LlamaditApp oder sie ist beschädigt.</string>
+    <string name="backup_remote_off">Mit der Fernverwaltung wird die Sicherung jeden Tag von selbst im Projekt Ihrer Familie erstellt.</string>
+    <string name="backup_auto">Jeden Tag automatisch sichern</string>
+    <string name="backup_remote_hint">Sie wird im Firebase-Projekt Ihrer Familie gespeichert. Um sie auf ein neues Handy zu bringen, verknüpfen Sie es und nutzen Sie „Sicherung“ in der Betreuer-App.</string>
+    <string name="backup_now">Jetzt sichern</string>
+    <string name="backup_done">Sicherung erstellt ✓</string>
+    <string name="backup_no_connection">Die Sicherung konnte nicht erstellt werden. Prüfen Sie die Verbindung.</string>
+    <string name="backup_confirm">Die Sicherung enthält %1$d Personen. Die Einstellungen dieses Handys werden durch die der Sicherung ersetzt. Vorhandene Personen werden nicht gelöscht und die PIN bleibt gleich. Fortfahren?</string>
+    <string name="backup_restore_ok">Wiederherstellen</string>
+    <string name="backup_restored">Sicherung wiederhergestellt ✓ Personen: %1$d. Tabletten: %2$d.</string>
 </resources>

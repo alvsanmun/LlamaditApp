@@ -22,12 +22,14 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.AlertDialog
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
+import android.provider.Settings
 import android.webkit.JavascriptInterface
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -42,13 +44,19 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.addCallback
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.WebViewAssetLoader
 import androidx.webkit.WebViewClientCompat
+import com.google.android.gms.auth.api.identity.AuthorizationRequest
+import com.google.android.gms.auth.api.identity.Identity
+import com.google.android.gms.common.api.Scope
+import org.json.JSONObject
 import java.io.File
+import kotlin.concurrent.thread
 
 /**
  * App del cuidador: la web de cuidador/ dentro de un WebView. La web se sirve desde los
@@ -78,7 +86,49 @@ class MainActivity : ComponentActivity() {
     }
 
     /** Para avisar de las versiones nuevas con una notificación (Android 13+ lo pregunta). */
-    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    private val askNotifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { alertsChanged() }
+
+    /** Móvil ("proyecto/id") de la notificación que se ha tocado, hasta que la web lo abra. */
+    @Volatile private var deviceToOpen = ""
+
+    /** La pantalla Notificaciones de la web vuelve a leer su estado (permisos, última revisión). */
+    private fun alertsChanged(news: Int? = null) =
+        web.evaluateJavascript("window.onAlertsChanged && window.onAlertsChanged(${news ?: "null"})", null)
+
+    /** Vuelta de la pantalla de Google donde el cuidador elige la cuenta y da el permiso. */
+    private val googleConsent = registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { result ->
+        val token = runCatching {
+            Identity.getAuthorizationClient(this).getAuthorizationResultFromIntent(result.data).accessToken
+        }.getOrNull()
+        deliverGoogleToken(token, if (token == null) "cancelled" else null)
+    }
+
+    /**
+     * "Conectar con Google" (google-setup.js): pide a Android un permiso de la cuenta de Google
+     * para crear el proyecto de Firebase de la familia. Dentro de un WebView Google no deja
+     * iniciar sesión, por eso lo hace la app.
+     */
+    private fun requestGoogleToken(scope: String) {
+        val request = AuthorizationRequest.builder().setRequestedScopes(listOf(Scope(scope))).build()
+        Identity.getAuthorizationClient(this).authorize(request)
+            .addOnSuccessListener { r ->
+                val pending = r.pendingIntent
+                if (r.hasResolution() && pending != null) {
+                    googleConsent.launch(IntentSenderRequest.Builder(pending.intentSender).build())
+                } else {
+                    deliverGoogleToken(r.accessToken, if (r.accessToken == null) "auth" else null)
+                }
+            }
+            .addOnFailureListener { deliverGoogleToken(null, it.message ?: "auth") }
+    }
+
+    private fun deliverGoogleToken(token: String?, error: String?) {
+        val t = token?.let { JSONObject.quote(it) } ?: "null"
+        val e = error?.let { JSONObject.quote(it) } ?: "null"
+        web.evaluateJavascript("window.onGoogleToken && window.onGoogleToken($t, $e)", null)
+    }
+
+    override fun attachBaseContext(base: Context) = super.attachBaseContext(Lang.wrap(base))
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -184,6 +234,9 @@ class MainActivity : ComponentActivity() {
         // La portada de la web enseña si hay una versión nueva de esta app.
         AppUpdater.onChanged = { web.evaluateJavascript("window.onAppUpdate && window.onAppUpdate()", null) }
         UpdateCheckJob.schedule(this)
+        Alerts.schedule(this)
+        // Solo la primera vez: al girar o recrear la pantalla no se vuelve a abrir.
+        if (savedInstanceState == null) deviceToOpen = intent.getStringExtra(Alerts.EXTRA_DEVICE).orEmpty()
         if (Build.VERSION.SDK_INT >= 33 && savedInstanceState == null &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED &&
             !getPreferences(MODE_PRIVATE).getBoolean("askedNotifications", false)
@@ -197,6 +250,10 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        intent.getStringExtra(Alerts.EXTRA_DEVICE)?.let {
+            deviceToOpen = it
+            web.evaluateJavascript("window.onOpenDevice && window.onOpenDevice()", null)
+        }
         if (intent.getBooleanExtra(UpdateCheckJob.EXTRA_UPDATE, false)) openedFromNotification()
     }
 
@@ -212,6 +269,7 @@ class MainActivity : ComponentActivity() {
         AppUpdater.onResume(this)
         // Al abrir o volver a la app (como mucho cada hora).
         AppUpdater.checkOnStart(this)
+        alertsChanged()
     }
 
     override fun onDestroy() {
@@ -284,5 +342,60 @@ class MainActivity : ComponentActivity() {
         /** "Actualizar esta app" en la portada. */
         @JavascriptInterface
         fun installAppUpdate() = runOnUiThread { AppUpdater.installNow(this@MainActivity) }
+
+        @JavascriptInterface
+        fun googleToken(scope: String) = runOnUiThread { requestGoogleToken(scope) }
+
+        // --- Notificaciones (Alerts) ---
+
+        @JavascriptInterface
+        fun alertsConfig(): String = Alerts.configJson(this@MainActivity)
+
+        @JavascriptInterface
+        fun setAlerts(json: String) = Alerts.configure(this@MainActivity, json)
+
+        @JavascriptInterface
+        fun setAlertAccounts(json: String) = Alerts.setAccounts(this@MainActivity, json)
+
+        @JavascriptInterface
+        fun alertsSeen(device: String, at: String) = Alerts.markSeen(this@MainActivity, device, at)
+
+        @JavascriptInterface
+        fun checkAlerts() {
+            thread { Alerts.check(this@MainActivity).let { n -> runOnUiThread { if (!isDestroyed) alertsChanged(n) } } }
+        }
+
+        /** Permiso de notificaciones: la pregunta de Android o, si ya se negó, los ajustes. */
+        @JavascriptInterface
+        fun allowAlerts() = runOnUiThread {
+            if (Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) {
+                askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+            } else {
+                startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName))
+            }
+        }
+
+        /** Que Android no retrase las revisiones por ahorrar batería. */
+        @SuppressLint("BatteryLife")
+        @JavascriptInterface
+        fun allowBackground() = runOnUiThread {
+            startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")))
+        }
+
+        /** El móvil de la notificación que se ha tocado (una sola vez), o "". */
+        @JavascriptInterface
+        fun takeDeviceToOpen(): String = deviceToOpen.also { deviceToOpen = "" }
+
+        // --- Idioma (Lang) ---
+
+        /** Idioma en uso ("es", "en"…): el elegido o el del móvil. */
+        @JavascriptInterface
+        fun language(): String = resources.configuration.locales[0].language
+
+        @JavascriptInterface
+        fun setLanguage(tag: String) = runOnUiThread {
+            Lang.choose(this@MainActivity, tag)
+            recreate()
+        }
     }
 }

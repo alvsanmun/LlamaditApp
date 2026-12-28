@@ -42,6 +42,7 @@ import com.launcherfacil.app.pills.PillStore
 import com.launcherfacil.app.ui.hideNavigationBar
 import com.launcherfacil.app.volume.VolumeController
 import com.launcherfacil.app.volume.WithVolumeOverlay
+import java.time.LocalDate
 
 /**
  * Avisos a pantalla completa: batería baja y pastillas. Se abren encima de todo (también de
@@ -58,11 +59,12 @@ class ReminderActivity : ComponentActivity() {
             .putExtra(EXTRA_KIND, KIND_BATTERY)
 
         /** [test]: lo abre el cuidador para probarlo; no cuenta como toma. */
-        fun pills(context: Context, minutes: Int, test: Boolean = false) = Intent(context, ReminderActivity::class.java)
+        fun pills(context: Context, minutes: Int, test: Boolean = false, date: LocalDate = LocalDate.now()) = Intent(context, ReminderActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             .putExtra(EXTRA_KIND, KIND_PILLS)
             .putExtra(PillAlarms.EXTRA_MINUTES, minutes)
             .putExtra(EXTRA_TEST, test)
+            .putExtra(PillAlarms.EXTRA_DATE, date.toEpochDay())
 
         private const val EXTRA_TEST = "test"
     }
@@ -70,7 +72,8 @@ class ReminderActivity : ComponentActivity() {
     // Un aviso de pastillas puede llegar con otro ya abierto: se cambia el contenido.
     private var kind by mutableStateOf(KIND_BATTERY)
     private var minutes by mutableIntStateOf(-1)
-    private var test = false
+    private var test by mutableStateOf(false)
+    private var date by mutableStateOf(LocalDate.now())
     private var version by mutableIntStateOf(0)
 
     private val handler = Handler(Looper.getMainLooper())
@@ -86,9 +89,11 @@ class ReminderActivity : ComponentActivity() {
                 if (kind == KIND_PILLS) {
                     PillsAlertScreen(
                         minutes = minutes,
+                        // Al probarlo salen todas las de esa hora, toquen hoy o no.
+                        date = date.takeUnless { test },
                         version = version,
                         onDone = { answers ->
-                            if (!test) PillAlarms.confirm(this, minutes, answers)
+                            if (!test) PillAlarms.confirm(this, minutes, answers, date)
                             leave()
                         },
                         onLater = ::leave
@@ -110,6 +115,7 @@ class ReminderActivity : ComponentActivity() {
         kind = intent.getStringExtra(EXTRA_KIND) ?: KIND_BATTERY
         minutes = intent.getIntExtra(PillAlarms.EXTRA_MINUTES, -1)
         test = intent.getBooleanExtra(EXTRA_TEST, false)
+        date = LocalDate.ofEpochDay(intent.getLongExtra(PillAlarms.EXTRA_DATE, LocalDate.now().toEpochDay()))
         version++
         // Las pastillas encienden la pantalla; la batería baja solo sale con ella encendida.
         setTurnScreenOn(kind == KIND_PILLS)

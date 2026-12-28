@@ -131,6 +131,10 @@ Lo nuevo de las últimas versiones, todo desde el panel del cuidador:
 
 | Novedad | Dónde se explica |
 |---|---|
+| **Copia de seguridad** (1.11): personas con sus fotos, SOS, pantalla principal, pastillas, radio, ejercicios y casa, en un archivo o, con la gestión a distancia, sola cada día. Para cambiar de móvil sin configurarlo todo otra vez | [Copia de seguridad y cambio de móvil](GESTION-A-DISTANCIA.md#copia-de-seguridad-y-cambio-de-móvil) |
+| **Pastillas por días y existencias** (1.11): cada pastilla, solo los días que toca; y cuántas quedan en la caja, con aviso cuando hay para 7 días o menos | [Funciones](FUNCIONES.md#16-pastillas) |
+| **Notificaciones para el cuidador** (cuidador 1.2): la app revisa los móviles cada 2 horas (o lo que elijas) y avisa aunque esté cerrada: SOS, pastillas, batería baja, Volver a casa y móvil sin dar señales | [Notificaciones](GESTION-A-DISTANCIA.md#notificaciones) |
+| **Resumen semanal, nombre propio para cada móvil e idiomas** (cuidador 1.2): los últimos 7 días en una pantalla, el nombre con el que quieres ver cada móvil y la app del cuidador en 9 idiomas | [Gestión a distancia](GESTION-A-DISTANCIA.md#6-varios-móviles-y-varias-familias) |
 | **Varios móviles en la app del cuidador** (cuidador 1.1): portada con el resumen de todos los móviles que cuidas (también de familias distintas), cambiar de uno a otro, añadir y quitar, y **actualizar todos a la vez**; la app del cuidador avisa sola de sus versiones nuevas | [Gestión a distancia](GESTION-A-DISTANCIA.md#6-varios-móviles-y-varias-familias) |
 | **Actualizaciones por internet** (1.10): desde la próxima versión ya no hace falta el ordenador: en el panel, apartado **Actualizaciones**, "Buscar actualizaciones" y "Actualizar ahora" (o "Actualizar el móvil" desde la app o la web del cuidador). Se instala sin preguntar y el modo quiosco sigue igual. La app del cuidador también se actualiza sola (1.0.4) | [Funciones](FUNCIONES.md#panel-del-cuidador) |
 | **Aviso de batería baja** (1.9): el dibujo del móvil y el cargador al bajar del porcentaje que elijas | [Guía, paso 9.8](GUIA-INSTALACION.md#98-batería-baja-opcional) |

@@ -110,6 +110,7 @@ internal enum class CgSection(val color: Color, @DrawableRes val icon: Int) {
     REMOTE(Color(0xFF6A1B9A), R.drawable.ic_cg_remote),
     CONNECTION(Color(0xFF455A64), R.drawable.ic_cg_wifi),
     UPDATE(Color(0xFF0277BD), R.drawable.ic_cg_update),
+    BACKUP(Color(0xFF5D4037), R.drawable.ic_cg_backup),
     SECURITY(Color(0xFF37474F), R.drawable.ic_cg_lock),
 }
 
@@ -260,6 +261,7 @@ fun SettingsScreen(
                     CgSection.REMOTE -> RemotePage(back)
                     CgSection.CONNECTION -> ConnectionPage(isDeviceOwner, onOpenWifiSettings, back)
                     CgSection.UPDATE -> UpdatePage(back)
+                    CgSection.BACKUP -> BackupPage(back)
                     CgSection.SECURITY -> SecurityPage(
                         isDeviceOwner, kioskPaused, onChangePin, onOpenContacts, onOpenAndroidSettings,
                         onPauseKiosk, onResumeKiosk, onDisableKiosk, back
@@ -364,7 +366,7 @@ private fun SettingsHome(
             val (taken, total) = remember(resumed) { pills.summary() }
             // Tomas sin confirmar en la última semana: en ámbar, para que el cuidador lo mire.
             if (pills.enabled && taken < total) Triple(CgSection.PILLS, stringResource(R.string.pills_missed_week, total - taken), true)
-            else Triple(CgSection.PILLS, pillsSummary(pills), false)
+            else Triple(CgSection.PILLS, pillsSummary(pills), pills.enabled && pills.doses.any { pills.isLow(it.box) })
         },
         Triple(CgSection.NEWS, newsSummary(settings), false),
         Triple(
@@ -385,6 +387,7 @@ private fun SettingsHome(
             false
         ),
         updateSummary(context).let { (text, warn) -> Triple(CgSection.UPDATE, text, warn) },
+        Triple(CgSection.BACKUP, backupSummary(context), false),
         Triple(CgSection.SECURITY, stringResource(R.string.cg_security_sub), false),
     )
     val toReview = rows.count { it.third }
@@ -480,6 +483,7 @@ private fun CgSection.title(): Int = when (this) {
     CgSection.REMOTE -> R.string.cg_remote
     CgSection.CONNECTION -> R.string.cg_connection
     CgSection.UPDATE -> R.string.cg_update
+    CgSection.BACKUP -> R.string.cg_backup
     CgSection.SECURITY -> R.string.cg_security
 }
 

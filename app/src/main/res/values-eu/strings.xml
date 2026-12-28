@@ -423,4 +423,36 @@
     <string name="update_hint">Mugikorrak egunean behin begiratzen du bertsio berririk dagoen, baina ez du inoiz berez instalatzen: zuk instalatzen duzu hemen edo zaintzailearen aplikaziotik edo webgunetik.</string>
     <string name="update_hint_owner">Galdetu gabe instalatzen da, eta dena dagoen bezala geratzen da.</string>
     <string name="update_hint_not_owner">Kiosko modurik gabe (Device Owner), Androidek instalazioa berresteko eskatuko dizu.</string>
+    <string name="pills_days">Egunak</string>
+    <string name="pills_box">Kutxa</string>
+    <string name="pills_box_hint">Beste ordu bateko pilula bera bada, aukeratu hemen: kutxa partekatzen dute eta geratzen direnak elkarrekin zenbatzen dira.</string>
+    <string name="pills_box_own">Bere kutxa</string>
+    <string name="pills_stock">Zenbat geratzen diren (aukerakoa)</string>
+    <string name="pills_stock_hint">Idatzi zenbat dauden orain. Hartu ahala kentzen dira, eta zaintzaileari abisatzen zaio %1$d egunerako edo gutxiagorako geratzen direnean. Beste kutxa bat erostean, gehitu hemen. Utzi hutsik zenbatu nahi ez baduzu.</string>
+    <string name="pills_stock_left">%1$s geratzen dira (%2$d egunerako)</string>
+    <string name="pills_low_summary">Pilula gutxi geratzen dira</string>
+    <!-- Copia de seguridad / Backup -->
+    <string name="cg_backup">Babeskopia</string>
+    <string name="backup_sub">Dena gorde edo beste mugikor batera pasatu</string>
+    <string name="backup_last">Azken kopia: %1$s</string>
+    <string name="backup_none">Oraindik ez dago kopiarik</string>
+    <string name="backup_hint">Pertsonak eta haien argazkiak, SOSa, pantaila nagusia, pilulak, irratia, ariketak eta etxea gordetzen ditu. Mugikorra hausten edo berrezartzen bada balio du. PINa ez da sartzen.</string>
+    <string name="backup_working">Une bat…</string>
+    <string name="backup_file_title">Fitxategi batean</string>
+    <string name="backup_file_hint">Gorde mugikor honetatik kanpo, adibidez Google Driven, edo bidali zurera.</string>
+    <string name="backup_save">Gorde kopia bat fitxategi batean</string>
+    <string name="backup_restore">Berreskuratu fitxategi batetik</string>
+    <string name="backup_file_warn">Fitxategiak izenak, telefonoak, helbidea eta pilulak ditu: gorde zuk bakarrik ireki dezakezun lekuan.</string>
+    <string name="backup_saved">Kopia gordeta ✓</string>
+    <string name="backup_failed">Ezin izan da fitxategia gorde.</string>
+    <string name="backup_invalid">Fitxategi hau ez da LlamaditApp-en kopia bat, edo hondatuta dago.</string>
+    <string name="backup_remote_off">Urrutiko kudeaketa aktibatuta, kopia bakarrik egiten da egunero zure familiaren proiektuan.</string>
+    <string name="backup_auto">Kopia automatikoa egunero</string>
+    <string name="backup_remote_hint">Zure familiaren Firebase proiektuan gordetzen da. Mugikor berri batean jartzeko, lotu eta erabili «Babeskopia» zaintzailearen aplikazioan.</string>
+    <string name="backup_now">Egin kopia orain</string>
+    <string name="backup_done">Kopia eginda ✓</string>
+    <string name="backup_no_connection">Ezin izan da kopia egin. Begiratu konexioa.</string>
+    <string name="backup_confirm">Kopiak %1$d pertsona ditu. Mugikor honen ezarpenen ordez kopiakoak jarriko dira. Lehendik dauden pertsonak ez dira ezabatzen eta PINa bera da. Jarraitu?</string>
+    <string name="backup_restore_ok">Berreskuratu</string>
+    <string name="backup_restored">Kopia berreskuratuta ✓ Pertsonak: %1$d. Pilulak: %2$d.</string>
 </resources>

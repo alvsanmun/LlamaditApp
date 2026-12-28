@@ -18,4 +18,16 @@
     <string name="app_update_channel">Neue Versionen der Betreuer-App</string>
     <string name="app_update_notification">Version %1$s ist verfügbar. Zum Aktualisieren tippen.</string>
     <string name="app_update_not_configured">Diese Version hat keine Updates über das Internet.</string>
+
+    <!-- Notificaciones de los móviles (Alerts.kt) -->
+    <string name="alert_channel_sos">SOS</string>
+    <string name="alert_channel">Hinweise von den Handys</string>
+    <string name="alert_sos">Der SOS-Knopf wurde gedrückt!</string>
+    <string name="alert_pills_missed">Tabletten um %1$s nicht bestätigt</string>
+    <string name="alert_pills_skipped">Nimmt die Tabletten um %1$s nach eigener Angabe nicht</string>
+    <string name="alert_pills_low">Nur noch wenige Tabletten für %1$s (für %2$d Tage)</string>
+    <string name="alert_battery">Akku schwach (%1$d %%)</string>
+    <string name="alert_go_home">„Nach Hause“ wurde gedrückt</string>
+    <string name="alert_arrived">Zu Hause angekommen</string>
+    <string name="alert_offline">Kein Signal seit %1$s: vielleicht ausgeschaltet oder ohne Netz</string>
 </resources>
