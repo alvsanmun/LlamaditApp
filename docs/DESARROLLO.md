@@ -89,7 +89,15 @@ adb shell am broadcast -a com.launcherfacil.app.DEBUG_TEST_PHOTOS -p com.launche
 
 # SOS con intervalos de 15 s en lugar de 10 min
 adb shell am start -S -n com.launcherfacil.app/.MainActivity --ei debug_interval_seconds 15
+
+# Buscar la posición como al pedirla por SMS, sin enviar nada (registro: DebugLocate)
+adb shell am broadcast -a com.launcherfacil.app.DEBUG_LOCATE -p com.launcherfacil.app
+
+# Adelantar la señal de cada hora y compararla con una alarma no exacta (registro: Heartbeat)
+adb shell am broadcast -a com.launcherfacil.app.DEBUG_HEARTBEAT -p com.launcherfacil.app --ei minutes 4
 ```
+
+**Alarmas en Xiaomi (HyperOS):** con la pantalla apagada aplaza varios días todas las que no son exactas (`power_pending` en `adb shell dumpsys alarm`). Lo que tenga que funcionar en reposo debe usar `setExactAndAllowWhileIdle`.
 
 Para probar las videollamadas entrantes de WhatsApp en el **emulador**, donde no hay WhatsApp real, hace falta una app que publique una notificación de llamada con `Notification.CallStyle` y el paquete `com.whatsapp`. Nunca la instales en un móvil con el WhatsApp de verdad: chocaría con él.
 

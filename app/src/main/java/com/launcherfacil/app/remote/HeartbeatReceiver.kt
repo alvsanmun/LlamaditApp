@@ -23,7 +23,9 @@ import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.SystemClock
+import android.util.Log
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,23 +33,30 @@ import kotlinx.coroutines.launch
 /**
  * Publica el estado cada hora también con el móvil en reposo (de noche la espera de [Remote]
  * se para con la CPU). Sin esto, el aviso de "sin señales" del cuidador saltaría cada mañana.
+ * Con alarma exacta: Xiaomi (HyperOS) aplaza las que no lo son mientras la pantalla está apagada.
  */
 class HeartbeatReceiver : BroadcastReceiver() {
     companion object {
         private const val EVERY_MS = 60 * 60_000L
 
-        fun schedule(context: Context) {
+        fun schedule(context: Context, delayMs: Long = EVERY_MS) {
             val pending = PendingIntent.getBroadcast(
                 context, 0, Intent(context, HeartbeatReceiver::class.java),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
-            context.getSystemService(AlarmManager::class.java)
-                .setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + EVERY_MS, pending)
+            val alarms = context.getSystemService(AlarmManager::class.java)
+            val at = SystemClock.elapsedRealtime() + delayMs
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || alarms.canScheduleExactAlarms()) {
+                alarms.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pending)
+            } else {
+                alarms.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, pending)
+            }
         }
     }
 
     override fun onReceive(context: Context, intent: Intent) {
         val app = context.applicationContext
+        Log.i("Heartbeat", "Señal de cada hora")
         if (!Remote.isEnabled(app)) return
         schedule(app)
         Remote.start(app)

@@ -233,7 +233,12 @@ Se hace una vez por cada cuidador. Lo más fácil es tener los dos móviles dela
 
 ### 4.3. Comprobar que funciona
 
-En la app o la web del cuidador, pulsa **¿Dónde está?**. En unos segundos sale el mapa con la posición del móvil y su batería. Prueba también con la pantalla del móvil de la persona apagada.
+En la app o la web del cuidador, pulsa **¿Dónde está?**. En medio minuto, más o menos, sale el mapa con la posición del móvil y su batería. Prueba también con la pantalla del móvil de la persona apagada.
+
+- **Está aquí ahora** (verde): es la posición de este momento.
+- **Última posición conocida, de hace…** (naranja): el móvil no ha podido dar una nueva, o todavía la está buscando. Puede que la persona ya no esté ahí.
+
+La app recuerda la última posición de cada móvil, solo en tu teléfono o en tu navegador, y la borra al quitar ese móvil de la lista.
 
 Si el móvil no responde, la orden se queda guardada y se hace en cuanto tenga conexión.
 

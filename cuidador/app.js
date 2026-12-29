@@ -263,6 +263,8 @@ const S = {
   view: { name: 'home' },
   editList: false,      // portada en modo "quitar móviles"
   lastLocate: null,
+  locating: null,       // petición de ¿Dónde está? en marcha (askWhere)
+  locateError: '',
   ringWanted: null,     // true/false: sonar o parar pedido y aún sin confirmar
   jobs: {},             // "pid/id" → búsqueda o actualización pedida desde aquí (updateJob)
   unsub: []
@@ -389,6 +391,7 @@ function alertsSummary() {
 /** Quita un proyecto de este navegador (los móviles no cambian). */
 function forgetProject(pid) {
   if (!confirm(tr`¿Quitar la familia «${projectName(pid)}» de esta app? Dejarás de ver sus móviles hasta volver a poner los datos del proyecto.`)) return;
+  forgetLocations(pid);
   saveProjects(projects.filter(c => c.projectId !== pid));
   localStorage.removeItem('device');
   location.reload();
@@ -533,7 +536,9 @@ function openDevice(pid, id) {
   S.cur = { pid, id };
   localStorage.setItem('device', `${pid}/${id}`);
   S.view = { name: 'device' };
-  S.lastLocate = null;
+  S.lastLocate = savedLocation(pid, id);
+  S.locating = null;
+  S.locateError = '';
   S.ringWanted = null;
   const ref = doc(p.db, 'devices', id);
   S.unsub.push(onSnapshot(ref, snap => {
@@ -974,6 +979,7 @@ async function removeDevice(pid, id) {
   try {
     await updateDoc(doc(p.db, 'devices', id), { caregivers: arrayRemove(p.uid), ['caregiverNames.' + p.uid]: deleteField() });
     if (S.cur?.pid === pid && S.cur?.id === id) closeDevice();
+    forgetLocations(pid, id);
     toast(tr`Móvil quitado de tu lista`);
   } catch (e) {
     toast(tr`No se ha podido quitar: ${e.code || e.message}`, 6000);
@@ -1220,7 +1226,8 @@ function viewDevice() {
   app.querySelector('.top [data-go]').onclick = () => { closeDevice(); go({ name: 'home' }); };
   bindSwitcher();
   markAlertsSeen();
-  $('#where').onclick = () => go({ name: 'where' });
+  // Al entrar se pide siempre una posición nueva (la anterior se enseña marcada como antigua).
+  $('#where').onclick = () => { go({ name: 'where' }); askWhere(); };
   bindUpdateBox();
   $('#updnow')?.addEventListener('click', installUpdate);
   if (paused) $('#kioskon').onclick = () => {
@@ -1239,33 +1246,88 @@ function viewDevice() {
   };
 }
 
+/**
+ * La última posición que ha dado cada móvil ("pid/id" → respuesta). Se guarda solo en el móvil
+ * del cuidador (localStorage) para seguir viéndola al cerrar y abrir la app; solo la última.
+ */
+function savedLocations() {
+  try { return JSON.parse(localStorage.getItem('locations') || '{}') || {}; } catch (e) { return {}; }
+}
+const savedLocation = (pid, id) => {
+  const r = savedLocations()[`${pid}/${id}`];
+  return r?.found && Number.isFinite(r.lat) && Number.isFinite(r.lng) && Number.isFinite(r.time) ? r : null;
+};
+function saveLocation(pid, id, r) {
+  const all = savedLocations();
+  all[`${pid}/${id}`] = r;
+  try { localStorage.setItem('locations', JSON.stringify(all)); } catch (e) { /* sin sitio: solo en memoria */ }
+}
+/** Al quitar un móvil (o una familia entera, sin id) no se guarda dónde estaba. */
+function forgetLocations(pid, id) {
+  const all = savedLocations();
+  for (const k of Object.keys(all)) if (id ? k === `${pid}/${id}` : k.startsWith(pid + '/')) delete all[k];
+  localStorage.setItem('locations', JSON.stringify(all));
+}
+
+const LOCATE_SLOW_MS = 60000;
+const OLD_LOCATION_MS = 3 * 60000;
+
+/**
+ * Pide la posición al móvil abierto: una sola petición a la vez, aunque la pantalla se redibuje.
+ * S.locating = la petición en marcha ({ slow: true } si el móvil tarda en contestar).
+ */
+async function askWhere() {
+  if (S.locating) return;
+  const ask = S.locating = { slow: false, error: '' };
+  const { pid, id } = S.cur;
+  const show = () => { if (S.view.name === 'where') render(true); };
+  const timer = setTimeout(() => { ask.slow = true; if (S.locating === ask) show(); }, LOCATE_SLOW_MS);
+  S.locateError = '';
+  show();
+  let r = null, error = '';
+  try {
+    r = await send('locate', {}, { quiet: true });
+  } catch (e) { error = e.message || e.code || 'error'; }
+  clearTimeout(timer);
+  if (r?.found) saveLocation(pid, id, r);
+  if (S.locating !== ask) return; // se ha abierto otro móvil
+  S.locating = null;
+  S.locateError = error;
+  // Si no ha podido, se sigue enseñando la última conocida (marcada como antigua).
+  if (r?.found || (r && !S.lastLocate?.found)) S.lastLocate = r;
+  show();
+}
+
 function viewWhere() {
   const r = S.lastLocate;
-  const map = r && r.found
+  const asking = S.locating;
+  const age = r?.found ? Date.now() - r.time : 0;
+  const old = r?.found && (r.old || age > OLD_LOCATION_MS);
+  const status = asking
+    ? `<div class="upd-box ${asking.slow ? 'slow' : 'run'}" role="status"><p><i class="spin"></i><span>${asking.slow
+      ? tr`El móvil no responde ahora. La ubicación saldrá aquí en cuanto tenga conexión.`
+      : tr`Pidiendo al móvil dónde está ahora… (hasta 1 minuto)`}</span></p></div>`
+    : S.locateError ? `<p class="warn">${tr`No se ha podido: ${esc(S.locateError)}`}</p>` : '';
+  const map = r?.found
     ? (() => {
       const d = 0.004;
       const bbox = [r.lng - d, r.lat - d * 0.7, r.lng + d, r.lat + d * 0.7].join(',');
-      return `<iframe class="map" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${r.lat},${r.lng}" title="${tr`Mapa`}"></iframe>
+      return `${old ? `<div class="upd-box slow"><p><span><b>${tr`Última posición conocida, de ${esc(ago(new Date(r.time)))}`}</b>${asking ? '' : '<br>' + tr`El móvil no ha dado una más nueva: puede que ya no esté ahí.`}</span></p></div>`
+        : `<div class="upd-box ok"><p><b>${tr`Está aquí ahora`}</b></p></div>`}
+        <iframe class="map" src="https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik&marker=${r.lat},${r.lng}" title="${tr`Mapa`}"></iframe>
         <p class="hint">${tr`Precisión: unos ${Math.round(r.accuracy || 0)} m`} · ${esc(when(new Date(r.time)))}${r.battery != null ? ' · ' + (r.charging ? tr`Batería ${r.battery} % (cargando)` : tr`Batería ${r.battery} %`) : ''}</p>
         <a class="btn primary" style="display:grid;place-items:center;text-decoration:none" href="https://www.google.com/maps/search/?api=1&query=${r.lat},${r.lng}" target="_blank" rel="noopener">${tr`Abrir en Google Maps`}</a>`;
     })()
-    : r ? `<p class="warn">${tr`El móvil no ha podido saber dónde está ahora mismo (sin GPS ni red). Prueba otra vez en un rato.`}</p>` : '';
-  app.innerHTML = `${top(tr`¿Dónde está?`, 'device')}
-    <div class="card">
-      ${map || `<p class="hint">${tr`Se pide la ubicación al móvil en este momento (tarda unos segundos). Nada de seguimiento: solo cuando tú la pides.`}</p>`}
-      <button class="btn green" id="ask">${r ? tr`Volver a pedirla` : tr`Pedir la ubicación`}</button>
-    </div>`;
+    : r && !asking ? `<p class="warn">${tr`El móvil no ha podido saber dónde está ahora mismo (sin GPS ni red). Prueba otra vez en un rato.`}</p>`
+      : `<p class="hint">${tr`Se pide la ubicación al móvil en este momento (tarda unos segundos). Nada de seguimiento: solo cuando tú la pides.`}</p>`;
+  const html = `${status}${map}
+      ${asking ? '' : `<button class="btn green" id="ask">${r ? tr`Volver a pedirla` : tr`Pedir la ubicación`}</button>`}`;
+  // Solo se redibuja si cambia algo: si no, el mapa se recargaría con cada dato del móvil.
+  if (S.whereHtml === html && $('#where-card')) return;
+  S.whereHtml = html;
+  app.innerHTML = `${top(tr`¿Dónde está?`, 'device')}<div class="card" id="where-card">${html}</div>`;
   bind();
-  $('#ask').onclick = async () => {
-    $('#ask').disabled = true;
-    $('#ask').textContent = tr`Buscando… (hasta 30 s)`;
-    try {
-      S.lastLocate = await send('locate', {}, { quiet: true, timeout: 40000 });
-      $('#toast').classList.remove('show');
-    } catch (e) { /* ya avisado */ }
-    if (S.view.name === 'where') render(true);
-  };
-  if (!r) $('#ask').click();
+  $('#ask')?.addEventListener('click', askWhere);
 }
 
 function personPhoto(p, cls = 'ph') {

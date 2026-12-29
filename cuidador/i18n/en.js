@@ -254,7 +254,6 @@ export default {
   "Se pide la ubicación al móvil en este momento (tarda unos segundos). Nada de seguimiento: solo cuando tú la pides.": "The phone is asked for its location at this moment (it takes a few seconds). No tracking: only when you ask for it.",
   "Volver a pedirla": "Ask again",
   "Pedir la ubicación": "Ask for the location",
-  "Buscando… (hasta 30 s)": "Searching… (up to 30 s)",
   "Vídeo": "Video",
   "Ubicación": "Location",
   "Sin foto": "No photo",
@@ -442,5 +441,10 @@ export default {
   "Paso {0} de 3": "Step {0} of 3",
   "Puedes salir de aquí: el móvil sigue solo.": "You can leave this screen: the phone carries on by itself.",
   "No se ha podido buscar: {0}": "Could not check: {0}",
-  "Buscando…": "Searching…"
+  "Buscando…": "Searching…",
+  "El móvil no responde ahora. La ubicación saldrá aquí en cuanto tenga conexión.": "The phone is not answering now. The location will appear here as soon as it is online.",
+  "Pidiendo al móvil dónde está ahora… (hasta 1 minuto)": "Asking the phone where it is now… (up to 1 minute)",
+  "Última posición conocida, de {0}": "Last known position, from {0}",
+  "El móvil no ha dado una más nueva: puede que ya no esté ahí.": "The phone has not given a newer one: it may no longer be there.",
+  "Está aquí ahora": "It is here now"
 };

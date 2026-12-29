@@ -151,6 +151,12 @@ Un familiar autorizado envía al teléfono un SMS con una palabra clave (por def
 
 > Ubicación: https://maps.google.com/?q=40.416775,-3.703790 (±12 m, 10:45) · Batería 64 %
 
+Si en ese momento no consigue saber dónde está (por ejemplo, dentro de un edificio y sin red), envía la última posición que conoce y lo dice claramente:
+
+> Ubicación: última posición conocida, de hace 16 min: https://maps.google.com/?q=40.416775,-3.703790 (±14 m, 10:29) · Batería 64 %
+
+Los SMS del SOS y de *Volver a casa* avisan igual.
+
 - Solo responde a los **contactos favoritos autorizados** en el panel. Los demás se ignoran sin responder.
 - Funciona con la pantalla apagada.
 - En el teléfono no se ve nada: la persona no se entera.

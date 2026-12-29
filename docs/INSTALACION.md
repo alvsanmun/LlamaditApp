@@ -40,6 +40,7 @@ Los pasos y nombres de menús son los de un **Samsung Galaxy A16** (Android 16, 
 1. **Solo en Samsung**: desactiva el **Bloqueador automático** (*Ajustes → Seguridad y privacidad → Bloqueador automático → Desactivado*). Mientras esté activo, no deja activar la depuración USB ni instalar apps desde el ordenador.
 2. Activa las **opciones de desarrollador**: *Ajustes → Acerca del teléfono → Información de software* y toca **"Número de compilación" 7 veces**.
 3. Entra en *Ajustes → Opciones de desarrollador* y activa **"Depuración USB"**.
+4. **Solo en Xiaomi, Redmi y POCO** (*Ajustes → Ajustes adicionales → Opciones de desarrollador*): activa también **"Instalar vía USB"**. Sin ella, `adb install` falla con `INSTALL_FAILED_USER_RESTRICTED` (ver [PROBLEMAS.md](PROBLEMAS.md)).
 
 ## Paso 3. Preparar el ordenador
 

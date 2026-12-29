@@ -8,6 +8,7 @@
     <string name="battery_level">Bateria: %% %1$d</string>
     <string name="battery_level_charging">Bateria: %% %1$d (kargatzen)</string>
     <string name="location_detail">%1$s (±%2$d m, %3$s)</string>
+    <string name="location_old">ezagututako azken kokapena, duela %2$s: %1$s</string>
     <string name="locate_reply">Kokapena: %1$s</string>
     <string name="locate_reply_failed">Ezin izan da kokapena lortu oraintxe.</string>
     <string name="sos_first">SOS: laguntza behar dut. Hemen nago: %1$s</string>

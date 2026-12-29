@@ -26,6 +26,8 @@ import android.telephony.TelephonyManager
 import com.launcherfacil.app.R
 import com.launcherfacil.app.config.CaregiverSettings
 import com.launcherfacil.app.config.locateContacts
+import com.launcherfacil.app.sos.ageMs
+import com.launcherfacil.app.sos.isOld
 import com.launcherfacil.app.sos.mapsLink
 import java.text.DateFormat
 import java.text.Normalizer
@@ -79,8 +81,18 @@ fun locateReply(context: Context, location: Location?): String =
         context.getString(R.string.locate_reply_failed)
     }
 
-/** "https://maps.google.com/?q=… (±12 m, 10:45)": enlace, precisión y hora de la posición. */
+/**
+ * "https://maps.google.com/?q=… (±12 m, 10:45)": enlace, precisión y hora de la posición. Si no es
+ * de ahora, lo dice delante: "última posición conocida, de hace 16 min: https://…".
+ */
 fun locationDetail(context: Context, location: Location): String {
     val time = DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(location.time))
-    return context.getString(R.string.location_detail, location.mapsLink(), location.accuracy.toInt(), time)
+    val detail = context.getString(R.string.location_detail, location.mapsLink(), location.accuracy.toInt(), time)
+    return if (location.isOld) context.getString(R.string.location_old, detail, ageText(location.ageMs())) else detail
+}
+
+/** "16 min" o "3 h" (se escribe igual en todos los idiomas de la app). */
+private fun ageText(ms: Long): String {
+    val minutes = ms / 60_000
+    return if (minutes < 60) "$minutes min" else "${minutes / 60} h"
 }

@@ -16,6 +16,8 @@
     <string name="battery_level_charging">Battery %1$d%% (charging)</string>
     <!-- SMS. %1$s = Google Maps link, %2$d = accuracy in metres, %3$s = time -->
     <string name="location_detail">%1$s (±%2$d m, %3$s)</string>
+    <!-- When the position is not current. %1$s = location_detail, %2$s = age ("16 min", "3 h") -->
+    <string name="location_old">last known position, from %2$s ago: %1$s</string>
     <!-- SMS reply to a location request. %1$s = location_detail -->
     <string name="locate_reply">Location: %1$s</string>
     <!-- SMS reply when the location could not be obtained -->

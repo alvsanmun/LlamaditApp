@@ -57,6 +57,7 @@ import com.launcherfacil.app.gohome.savePortalPhoto
 import com.launcherfacil.app.gohome.positionOf
 import com.launcherfacil.app.kiosk.Kiosk
 import com.launcherfacil.app.sos.currentLocation
+import com.launcherfacil.app.sos.isOld
 import kotlinx.coroutines.launch
 import java.util.Locale
 
@@ -95,7 +96,8 @@ fun HouseEditor(onOpenPin: (Double, Double) -> Unit, onTestRoute: (Double, Doubl
         status = R.string.settings_house_searching
         scope.launch {
             val location = currentLocation(context)
-            if (location == null) {
+            // Una posición antigua podría ser de otro sitio: no vale para marcar la casa.
+            if (location == null || location.isOld) {
                 status = R.string.settings_house_no_location
                 return@launch
             }

@@ -147,6 +147,8 @@ Si está activado, no deja activar la Depuración USB. **Ajustes → Seguridad y
 
 Vuelve atrás a **Ajustes**. Al final de la lista ha aparecido **Opciones de desarrollador**. Entra, baja hasta el apartado **Depuración** y **enciende** **Depuración por USB**. Acepta el aviso que aparece.
 
+> **Solo en Xiaomi, Redmi y POCO:** las **Opciones de desarrollador** están en **Ajustes → Ajustes adicionales**. Activa también **Instalar vía USB** (suele pedir una SIM puesta y una cuenta de Xiaomi; quita después la cuenta, como en el paso de las cuentas). Durante la instalación, el móvil enseña la ventana **Instalar vía USB**: pulsa **Instalar** antes de 10 segundos.
+
 <table><tr>
 <td><img src="img/guia/s02-ajustes-abajo.jpg" width="230" alt="Opciones de desarrollador al final de Ajustes"></td>
 <td><img src="img/guia/s11-opciones-desarrollador.jpg" width="230" alt="Opciones de desarrollador"></td>
@@ -532,6 +534,7 @@ Antes de entregarlo:
 | No encuentro "Número de compilación" | En Ajustes, pulsa la lupa y escribe **compilación**. |
 | No me deja activar la Depuración USB | En Samsung, desactiva antes el **Bloqueador automático** (paso 5.1). |
 | El instalador dice "No encuentro el móvil" | Prueba **otro cable** (muchos solo cargan). Comprueba que la **Depuración por USB** está encendida. Desbloquea el móvil y mira si pide **Permitir**. |
+| En un Xiaomi, la instalación se cancela sola | Activa **Instalar vía USB** en las Opciones de desarrollador, deja la pantalla encendida y pulsa **Instalar** en el móvil antes de 10 segundos (paso 5.3). |
 | El instalador dice que el móvil tiene **cuentas** | Quita las cuentas en **Ajustes → Cuentas y copia de seguridad → Administrar cuentas**, o vuelve a borrar el móvil (paso 2). |
 | "Windows protegió su PC" | Pulsa **Más información → Ejecutar de todas formas**. |
 | Un contacto no aparece en LlamaditApp | Comprueba que tiene la **estrella ★** en Contactos. |

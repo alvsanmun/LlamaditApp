@@ -56,6 +56,7 @@ import com.launcherfacil.app.locate.LocateService
 import com.launcherfacil.app.radio.RadioStations
 import com.launcherfacil.app.radio.SLEEP_OPTIONS
 import com.launcherfacil.app.ui.toBatteryState
+import com.launcherfacil.app.sos.isOld
 import com.launcherfacil.app.update.Updater
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -136,6 +137,8 @@ internal object RemoteCommands {
             "lng" to location?.longitude,
             "accuracy" to location?.accuracy?.toDouble(),
             "time" to location?.time,
+            // No es de ahora: la última que se conocía.
+            "old" to location?.isOld,
             "battery" to battery?.percent,
             "charging" to battery?.charging
         )

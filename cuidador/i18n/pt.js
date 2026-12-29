@@ -254,7 +254,6 @@ export default {
   "Se pide la ubicación al móvil en este momento (tarda unos segundos). Nada de seguimiento: solo cuando tú la pides.": "A localização é pedida ao telemóvel neste momento (demora uns segundos). Nada de seguimento: só quando tu a pedes.",
   "Volver a pedirla": "Voltar a pedir",
   "Pedir la ubicación": "Pedir a localização",
-  "Buscando… (hasta 30 s)": "A procurar… (até 30 s)",
   "Vídeo": "Vídeo",
   "Ubicación": "Localização",
   "Sin foto": "Sem fotografia",
@@ -442,5 +441,10 @@ export default {
   "Paso {0} de 3": "Passo {0} de 3",
   "Puedes salir de aquí: el móvil sigue solo.": "Pode sair daqui: o telemóvel continua sozinho.",
   "No se ha podido buscar: {0}": "Não foi possível procurar: {0}",
-  "Buscando…": "A procurar…"
+  "Buscando…": "A procurar…",
+  "El móvil no responde ahora. La ubicación saldrá aquí en cuanto tenga conexión.": "O telemóvel não responde agora. A localização aparecerá aqui assim que tiver ligação.",
+  "Pidiendo al móvil dónde está ahora… (hasta 1 minuto)": "A perguntar ao telemóvel onde está agora… (até 1 minuto)",
+  "Última posición conocida, de {0}": "Última posição conhecida, {0}",
+  "El móvil no ha dado una más nueva: puede que ya no esté ahí.": "O telemóvel não deu uma mais recente: pode já não estar aí.",
+  "Está aquí ahora": "Está aqui agora"
 };

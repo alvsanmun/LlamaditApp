@@ -8,6 +8,7 @@
     <string name="battery_level">Batterie %1$d %%</string>
     <string name="battery_level_charging">Batterie %1$d %% (en charge)</string>
     <string name="location_detail">%1$s (±%2$d m, %3$s)</string>
+    <string name="location_old">dernière position connue, il y a %2$s : %1$s</string>
     <string name="locate_reply">Position : %1$s</string>
     <string name="locate_reply_failed">Impossible d\'obtenir la position pour le moment.</string>
     <string name="sos_first">SOS : j\'ai besoin d\'aide. Je suis ici : %1$s</string>

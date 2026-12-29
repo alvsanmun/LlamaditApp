@@ -68,12 +68,13 @@ class LocateService : Service() {
         // se usa un tiempo de GPS corto.
         val foreground = startLocationForeground(NOTIFICATION_ID, getString(R.string.notification_locate))
         val gpsTimeoutMs = if (foreground) 20_000L else 4_000L
+        val totalMs = if (foreground) 40_000L else 7_000L
         val replyTo = intent?.getStringExtra(EXTRA_REPLY_TO)
         val command = intent?.getStringExtra(EXTRA_COMMAND)
         if (command != null) {
             pending++
             scope.launch {
-                val location = currentLocation(this@LocateService, gpsTimeoutMs)
+                val location = currentLocation(this@LocateService, gpsTimeoutMs, totalMs)
                 RemoteCommands.finish(command, result = RemoteCommands.locationResult(this@LocateService, location))
                 pending--
                 stopIfIdle()
@@ -86,7 +87,7 @@ class LocateService : Service() {
         }
         pending++
         scope.launch {
-            val location = currentLocation(this@LocateService, gpsTimeoutMs)
+            val location = currentLocation(this@LocateService, gpsTimeoutMs, totalMs)
             val text = withBattery(this@LocateService, locateReply(this@LocateService, location))
             val sent = sendSms(replyTo, text)
             Log.i(TAG, "Respuesta a $replyTo enviada=$sent: $text")

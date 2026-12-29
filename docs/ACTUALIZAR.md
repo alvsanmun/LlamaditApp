@@ -57,6 +57,7 @@ Es la opción que dejaste activada al instalar LlamaditApp. Normalmente sigue as
 1. En el panel, pulsa **Abrir Ajustes de Android**.
 2. Ve al final de Ajustes → **Opciones de desarrollador** y comprueba que **Depuración por USB** está **activada**.
 3. **Solo en Samsung:** en **Ajustes → Seguridad y privacidad**, el **Bloqueador automático** tiene que estar **desactivado**; si no, el móvil no deja instalar desde el ordenador.
+4. **Solo en Xiaomi, Redmi y POCO:** comprueba también **Instalar vía USB**, en las mismas **Opciones de desarrollador**. Puede haberse apagado solo. El modo quiosco tiene que estar **en pausa** (paso 1): si no, bloquea la ventana en la que hay que pulsar **Instalar**.
 
 <table><tr>
 <td><img src="img/guia/s11-opciones-desarrollador.jpg" width="230" alt="Opciones de desarrollador al final de Ajustes"></td>
@@ -131,6 +132,7 @@ Lo nuevo de las últimas versiones, todo desde el panel del cuidador:
 
 | Novedad | Dónde se explica |
 |---|---|
+| **Ubicación más fiable** (1.12 y cuidador 1.4): busca la posición de ahora con GPS y red a la vez y, si no la consigue, avisa de que es la última conocida y de hace cuánto. **¿Dónde está?** la pide siempre al entrar | [Localización bajo demanda](FUNCIONES.md#10-localización-bajo-demanda) |
 | **Copia de seguridad** (1.11): personas con sus fotos, SOS, pantalla principal, pastillas, radio, ejercicios y casa, en un archivo o, con la gestión a distancia, sola cada día. Para cambiar de móvil sin configurarlo todo otra vez | [Copia de seguridad y cambio de móvil](GESTION-A-DISTANCIA.md#copia-de-seguridad-y-cambio-de-móvil) |
 | **Pastillas por días y existencias** (1.11): cada pastilla, solo los días que toca; y cuántas quedan en la caja, con aviso cuando hay para 7 días o menos | [Funciones](FUNCIONES.md#16-pastillas) |
 | **Notificaciones para el cuidador** (cuidador 1.2): la app revisa los móviles cada 2 horas (o lo que elijas) y avisa aunque esté cerrada: SOS, pastillas, batería baja, Volver a casa y móvil sin dar señales | [Notificaciones](GESTION-A-DISTANCIA.md#notificaciones) |

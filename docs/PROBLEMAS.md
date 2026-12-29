@@ -34,6 +34,7 @@ Comprueba que esa persona usa WhatsApp con ese mismo número, y que WhatsApp tie
 ### El SOS no envía la ubicación, o responde "No se ha podido obtener la ubicación"
 - La **ubicación** del móvil debe estar activada (*Ajustes → Ubicación*).
 - Dentro de un edificio el GPS puede tardar o fallar; entonces se usa la ubicación aproximada por red.
+- Si pone **"última posición conocida, de hace…"**, el móvil no ha podido saber dónde está ahora: puede que ya no esté ahí. Vuelve a pedirla en unos minutos.
 - Comprueba que la SIM tiene saldo o tarifa con SMS.
 
 ### Un familiar envía `UBICACION` y no recibe respuesta
@@ -46,6 +47,14 @@ Falta el permiso para fijar la rotación: `adb shell appops set com.launcherfaci
 
 ### Necesito instalar o configurar algo en el móvil
 Panel del cuidador → **"Pausar"** en la tarjeta azul de arriba (o apartado **PIN y modo quiosco** → **"Pausar el modo quiosco"**). El móvil pasa a su pantalla de inicio normal. Al terminar, toca el aviso **Modo quiosco en pausa** (o abre LlamaditApp) y pulsa **"Activar el modo quiosco"**. No uses "Quitar el Device Owner": para deshacerlo hace falta un ordenador y quitar todas las cuentas del móvil.
+
+### En un Xiaomi, `adb install` falla con `INSTALL_FAILED_USER_RESTRICTED` ("Install canceled by user")
+Sale aunque nadie haya cancelado nada. Comprueba, por este orden:
+1. **Opciones de desarrollador → Instalar vía USB** está activado (suele pedir una SIM puesta y una cuenta de Xiaomi). Puede apagarse solo; entonces la ventana de Xiaomi se abre y se cierra al instante.
+2. El **modo quiosco está en pausa**: activo, bloquea esa ventana.
+3. La pantalla está **encendida**. En la ventana **Instalar vía USB**, pulsa **Instalar** antes de que acabe la cuenta atrás de 10 segundos.
+
+Las actualizaciones por internet no necesitan nada de esto.
 
 ### `adb install` falla con `INSTALL_FAILED_UPDATE_INCOMPATIBLE`
 La versión instalada está firmada con otra clave. Como LlamaditApp es Device Owner, no se puede desinstalar directamente: quita antes el Device Owner desde el panel del cuidador, desinstala y vuelve a instalar desde el paso 4 de la guía.

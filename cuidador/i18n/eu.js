@@ -254,7 +254,6 @@ export default {
   "Se pide la ubicación al móvil en este momento (tarda unos segundos). Nada de seguimiento: solo cuando tú la pides.": "Kokapena une honetan eskatzen zaio mugikorrari (segundo batzuk behar ditu). Jarraipenik ez: zuk eskatzen duzunean bakarrik.",
   "Volver a pedirla": "Eskatu berriro",
   "Pedir la ubicación": "Eskatu kokapena",
-  "Buscando… (hasta 30 s)": "Bilatzen… (30 s arte)",
   "Vídeo": "Bideoa",
   "Ubicación": "Kokapena",
   "Sin foto": "Argazkirik gabe",
@@ -442,5 +441,10 @@ export default {
   "Paso {0} de 3": "{0}. urratsa, 3tik",
   "Puedes salir de aquí: el móvil sigue solo.": "Hemendik irten zaitezke: mugikorrak bere kabuz jarraitzen du.",
   "No se ha podido buscar: {0}": "Ezin izan da bilatu: {0}",
-  "Buscando…": "Bilatzen…"
+  "Buscando…": "Bilatzen…",
+  "El móvil no responde ahora. La ubicación saldrá aquí en cuanto tenga conexión.": "Mugikorrak ez du orain erantzuten. Kokapena hemen agertuko da konexioa duenean.",
+  "Pidiendo al móvil dónde está ahora… (hasta 1 minuto)": "Mugikorrari orain non dagoen galdetzen… (gehienez minutu 1)",
+  "Última posición conocida, de {0}": "Ezagututako azken kokapena: {0}",
+  "El móvil no ha dado una más nueva: puede que ya no esté ahí.": "Mugikorrak ez du berriagorik eman: agian ez dago jada hor.",
+  "Está aquí ahora": "Hemen dago orain"
 };
