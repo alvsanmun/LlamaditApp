@@ -8,7 +8,7 @@ Esta guía deja un móvil Android listo para entregar, empezando desde un teléf
 
 Los pasos y nombres de menús son los de un **Samsung Galaxy A16** (Android 16, One UI 8). En otras marcas los menús se llaman parecido; donde hay diferencias importantes se indica.
 
-> **¿Por qué hace falta un ordenador?** Para que la persona no pueda salir de LlamaditApp, la app tiene que ser el *administrador del dispositivo* (*Device Owner*). Android solo permite nombrarlo desde un ordenador y con el móvil sin cuentas. Es una medida de seguridad de Android, y solo hay que hacerlo una vez.
+> **¿Por qué hace falta un ordenador?** Para que la persona no pueda salir de LlamaditApp, la app tiene que ser el *administrador del dispositivo* (*Device Owner*). Android solo permite nombrarlo con el móvil sin cuentas y desde un ordenador, o con un **[código QR](INSTALAR-CON-QR.md)** al encenderlo por primera vez. Es una medida de seguridad de Android, y solo hay que hacerlo una vez.
 
 ---
 

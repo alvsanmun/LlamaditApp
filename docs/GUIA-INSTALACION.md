@@ -6,6 +6,8 @@ Esta guía explica, con capturas de cada pantalla, cómo dejar un móvil Android
 
 > 🔄 **¿El móvil ya tiene LlamaditApp y solo quieres la versión nueva?** No sigas esta guía: mira **[Actualizar a la última versión](ACTUALIZAR.md)**. No hace falta restablecer nada y se conserva todo.
 
+> 📷 **¿No tienes ordenador?** Prueba a **[instalar con un código QR](INSTALAR-CON-QR.md)**: es más corto, y luego se sigue por el paso 7 de esta guía. Probado de momento en un Xiaomi.
+
 > 📱 Las capturas son de un **Samsung Galaxy A16** y de un móvil Android "puro" (como los Google Pixel). Si tu móvil es de otra marca, los menús se parecen mucho: cuando no encuentres algo, usa la **lupa de Ajustes** y escribe el nombre de lo que buscas.
 
 ---
