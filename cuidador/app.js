@@ -13,7 +13,7 @@ import { initializeApp } from './vendor/firebase-app.js';
 import { getAuth, signInAnonymously, onAuthStateChanged } from './vendor/firebase-auth.js';
 import {
   getFirestore, doc, getDoc, setDoc, addDoc, updateDoc, collection, query, where, orderBy, limit,
-  onSnapshot, serverTimestamp, arrayRemove, deleteField, Timestamp
+  onSnapshot, serverTimestamp, arrayRemove, deleteField, Timestamp, disableNetwork, enableNetwork, getDocsFromServer
 } from './vendor/firebase-firestore.js';
 import {
   googleSetupAvailable, getGoogleToken, createFamilyProject, pendingSetup, setupErrorText, STEPS
@@ -514,6 +514,51 @@ function listenDevices(p) {
   });
 }
 
+// --- Conexión siempre al día --------------------------------------------------------------
+// Con la app en segundo plano (o al cambiar de red) la conexión con Firebase se queda muerta sin
+// avisar, y los cambios no llegan hasta pasado un buen rato: al volver se conecta de nuevo.
+
+const STALE_HIDDEN_MS = 3000;
+const CHECK_MS = 25000;
+const CHECK_TIMEOUT_MS = 8000;
+
+async function reconnect(p) {
+  if (!p?.db || p.reconnecting) return;
+  p.reconnecting = true;
+  try {
+    await disableNetwork(p.db);
+    await enableNetwork(p.db);
+  } catch (e) {
+    console.warn('reconnect', e);
+  } finally {
+    p.reconnecting = false;
+  }
+}
+
+let hiddenAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hiddenAt = Date.now(); return; }
+  if (Date.now() - hiddenAt > STALE_HIDDEN_MS) Object.values(P).forEach(reconnect);
+  render();
+});
+addEventListener('online', () => Object.values(P).forEach(reconnect));
+
+/**
+ * Con un móvil abierto se comprueba cada poco que la conexión responde; si no, otra nueva. La consulta
+ * lleva la hora para que sea distinta cada vez: si no, Firebase contesta con lo que ya tiene.
+ */
+setInterval(async () => {
+  if (document.hidden) return;
+  const p = cur();
+  if (p?.uid && !p.reconnecting) {
+    const probe = query(collection(p.db, 'devices', S.cur.id, 'events'), where('at', '>', new Date()), limit(1));
+    const answer = getDocsFromServer(probe).then(() => true, () => true);
+    if (!await Promise.race([answer, new Promise(ok => setTimeout(ok, CHECK_TIMEOUT_MS, false))])) reconnect(p);
+  }
+  // De paso se ponen al día los "hace 5 min", salvo con una lista o un campo abiertos o el mapa.
+  if (S.view.name !== 'where' && !/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement?.tagName || '')) render();
+}, CHECK_MS);
+
 /** Lo último que ha pasado en cada móvil (para avisar de un SOS en la portada). */
 function listenLastEvents(p) {
   const ids = new Set(p.devices.map(d => d.id));
@@ -623,7 +668,8 @@ window.addEventListener('popstate', () => {});
 function render(force = false) {
   if (!projects.length) return;
   const v = S.view;
-  if (!force && v.form) return;
+  if (!force && v.form) { v.onData?.(); return; }
+  if (!force && pressing) { renderLater = true; return; }
   const views = {
     home: viewHome, link: viewLink, share: viewShare, device: viewDevice, people: viewPeople, person: viewPerson,
     personForm: viewPersonForm, sos: viewSos, screen: viewScreen, locate: viewLocate, house: viewHouse,
@@ -639,6 +685,19 @@ function render(force = false) {
   }
   (views[v.name] || viewHome)();
 }
+
+// Con el dedo en la pantalla no se redibuja: el botón cambiaría de sitio y se pulsaría otro.
+let pressing = false;
+let renderLater = false;
+function released() {
+  // Un momento después de levantar el dedo, para que antes llegue la pulsación ("click").
+  setTimeout(() => {
+    pressing = false;
+    if (renderLater) { renderLater = false; render(); }
+  }, 60);
+}
+addEventListener('pointerdown', () => { pressing = true; }, true);
+for (const type of ['pointerup', 'pointercancel', 'blur']) addEventListener(type, released, true);
 
 function top(title, back) {
   return `<div class="top">${back ? `<button class="nav" data-go="${back}" aria-label="${tr`Atrás`}">${svg('back')}</button>` : ''}<h1>${esc(title)}</h1></div>`;
@@ -678,8 +737,8 @@ function deviceAlerts(d, last) {
     if ((s.pills.doses || []).some(x => x.low)) out.push([tr`Quedan pocas pastillas`, 'warn']);
   }
   if (!updateJob(d)) {
-    if (s.update?.status === 'available') out.push([tr`Versión nueva: ${s.update.available?.versionName || ''}`, 'warn']);
-    if (s.update?.status === 'error') out.push([tr`No se ha podido actualizar`, 'warn']);
+    if (s.update?.status === 'available') out.push([tr`Versión nueva: ${s.update.available?.versionName || ''}`, 'warn', 'update']);
+    if (s.update?.status === 'error') out.push([tr`No se ha podido actualizar`, 'warn', 'update']);
   }
   return out;
 }
@@ -870,7 +929,8 @@ function viewHome() {
   const families = projects.length;
   const withAlerts = devices.map(d => ({ d, alerts: deviceAlerts(d, P[d.pid].last[d.id]) }));
   // Primero los que tienen algo grave, luego los que tienen algo que mirar, luego por nombre.
-  const rank = a => a.alerts.some(x => x[1] === 'bad') ? 0 : a.alerts.length ? 1 : 2;
+  // Las actualizaciones no cuentan: la lista no puede cambiar de orden mientras se buscan o se instalan.
+  const rank = a => a.alerts.some(x => x[1] === 'bad') ? 0 : a.alerts.some(x => x[2] !== 'update') ? 1 : 2;
   withAlerts.sort((a, b) => rank(a) - rank(b) || deviceName(a.d).localeCompare(deviceName(b.d)));
   const attention = withAlerts.filter(a => a.alerts.length).length;
   const loading = projects.some(c => !P[c.projectId].loaded && !P[c.projectId].error);
@@ -1759,9 +1819,16 @@ function viewPillForm() {
   let days = d?.days ?? 127;
   const others = (st().pills?.doses || []).filter((x, i, all) => x.id !== d?.id && all.findIndex(y => y.box === x.box && y.id !== d?.id) === i);
   const shared = d && others.some(x => x.box === d.box) ? d.box : '';
-  const stockOf = box => (box ? others.find(x => x.box === box) : shared ? null : d)?.stock ?? '';
+  const stockOf = box => {
+    const now = st().pills?.doses || []; // Lo de ahora: puede haberse tomado alguna con esto abierto.
+    return (box ? now.find(x => x.box === box) : shared ? null : now.find(x => x.id === d?.id))?.stock ?? '';
+  };
   let stockChanged = false;
   S.view.form = true;
+  S.view.onData = () => {
+    const el = $('#stock');
+    if (el && !stockChanged && document.activeElement !== el) el.value = stockOf($('#box')?.value || '');
+  };
   app.innerHTML = `${top(d ? tr`Pastilla` : tr`Nueva pastilla`, 'pills')}
     <div class="card">
       <label class="field">${tr`Hora`}<input id="tm" type="time" value="${time}"></label>

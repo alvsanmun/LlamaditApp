@@ -132,6 +132,7 @@ Lo nuevo de las últimas versiones, todo desde el panel del cuidador:
 
 | Novedad | Dónde se explica |
 |---|---|
+| **Datos siempre al día** (cuidador 1.5): las tomas, la batería y los avisos cambian solos, sin salir y volver a entrar, y los avisos de actualización ya no deforman la portada | [Gestión a distancia](GESTION-A-DISTANCIA.md) |
 | **Ubicación más fiable** (1.12 y cuidador 1.4): busca la posición de ahora con GPS y red a la vez y, si no la consigue, avisa de que es la última conocida y de hace cuánto. **¿Dónde está?** la pide siempre al entrar | [Localización bajo demanda](FUNCIONES.md#10-localización-bajo-demanda) |
 | **Copia de seguridad** (1.11): personas con sus fotos, SOS, pantalla principal, pastillas, radio, ejercicios y casa, en un archivo o, con la gestión a distancia, sola cada día. Para cambiar de móvil sin configurarlo todo otra vez | [Copia de seguridad y cambio de móvil](GESTION-A-DISTANCIA.md#copia-de-seguridad-y-cambio-de-móvil) |
 | **Pastillas por días y existencias** (1.11): cada pastilla, solo los días que toca; y cuántas quedan en la caja, con aviso cuando hay para 7 días o menos | [Funciones](FUNCIONES.md#16-pastillas) |
