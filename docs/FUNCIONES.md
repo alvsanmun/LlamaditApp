@@ -338,7 +338,7 @@ Opcional, para el cuidador. Desde su **móvil Android**, con la **app del cuidad
 - **Personas**: añadir, cambiar la foto (con la cámara del cuidador), el nombre o el teléfono, ordenar y quitar; quién es el contacto del SOS, quién tiene WhatsApp y quién puede pedir la ubicación por SMS.
 - **Pantalla principal**, dibujo del SOS, botón para volver, **Volver a casa** (dirección y avisos), **ejercicios** y su nivel, **radio** (apagado automático) y **Wi-Fi**.
 - La **batería** y cuándo se conectó por última vez, y la **actividad**: si ha pulsado el SOS o Volver a casa, si ha llegado a casa o si tiene la batería baja.
-- **Varios móviles** (también de familias distintas): portada **Mis móviles** con el resumen de todos y sus avisos, cambiar de uno a otro con un toque, añadirlos y quitarlos, y **actualizar todos a la vez**. La app del cuidador se actualiza sola, avisando con una notificación. Ver [la guía](GESTION-A-DISTANCIA.md#6-varios-móviles-y-varias-familias).
+- **Varios móviles** (también de familias distintas): portada **Mis móviles** con el resumen de todos y sus avisos, cambiar de uno a otro con un toque, añadirlos y quitarlos, y **actualizar todos a la vez**. La app del cuidador se actualiza sola, avisando con una notificación. Ver [la guía](GESTION-A-DISTANCIA-MAS.md#varios-móviles-y-varias-familias).
 
 <p align="center">
   <img src="img/capturas/62-cuidador-moviles.jpg" alt="App del cuidador: Mis móviles, resumen de todos los móviles con sus avisos" width="200">

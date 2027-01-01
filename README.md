@@ -106,7 +106,8 @@ Después: mantener pulsado el **reloj 5 segundos** → crear el PIN del cuidador
 - [Guía de instalación paso a paso, con capturas](docs/GUIA-INSTALACION.md): para quien no sabe de informática.
 - [Instalar con un código QR, sin ordenador](docs/INSTALAR-CON-QR.md): lo más corto; probado en un Xiaomi.
 - [Actualizar a la última versión](docs/ACTUALIZAR.md): sin restablecer el móvil ni perder nada.
-- [Gestión a distancia](docs/GESTION-A-DISTANCIA.md): crear el proyecto de Firebase de la familia y vincular el móvil con la app o la web del cuidador.
+- [Gestión a distancia](docs/GESTION-A-DISTANCIA.md): ponla en marcha en 3 pasos (proyecto de Firebase de la familia, app del cuidador y vincular el móvil).
+- [Gestión a distancia: para sacarle más partido](docs/GESTION-A-DISTANCIA-MAS.md): más cuidadores, notificaciones, varios móviles, web para el ordenador, copia de seguridad, actualizaciones y preguntas.
 - [Instalación técnica con adb](docs/INSTALACION.md).
 - [Configuración recomendada de Android](docs/CONFIGURACION.md): ajustes del teléfono, la SIM, WhatsApp y los móviles de los familiares para que todo funcione bien.
 - [Solución de problemas](docs/PROBLEMAS.md).

@@ -75,7 +75,7 @@ Otras carpetas del repositorio:
 | `caregiver-app/` | App del cuidador para Android (`com.launcherfacil.cuidador`): un WebView con la web de `cuidador/`, que se copia a los assets al compilar. `Alerts.kt` hace las notificaciones: una alarma periódica que consulta Firestore por REST con la sesión anónima que le pasa la web. |
 | `firebase/firestore.rules` | Reglas de seguridad que cada familia pega en su proyecto de Firebase. |
 
-La app no lleva ningún proyecto de Firebase dentro: lo recibe del QR de la web del cuidador (ver [GESTION-A-DISTANCIA.md](GESTION-A-DISTANCIA.md)). App del cuidador: `gradlew :caregiver-app:assembleRelease`.
+La app no lleva ningún proyecto de Firebase dentro: lo recibe del QR de la web del cuidador (ver [GESTION-A-DISTANCIA.md](GESTION-A-DISTANCIA.md)). Si cambias `firebase/firestore.rules`, copia el cambio también en esa guía, que lleva las reglas dentro. App del cuidador: `gradlew :caregiver-app:assembleRelease`.
 
 ## Herramientas de depuración (solo en la versión debug)
 
