@@ -16,8 +16,8 @@ android {
         applicationId = "com.launcherfacil.cuidador"
         minSdk = 26
         targetSdk = 35
-        versionCode = providers.gradleProperty("llamaditapp.caregiverVersionCode").orNull?.toInt() ?: 11
-        versionName = providers.gradleProperty("llamaditapp.caregiverVersionName").orNull ?: "1.6"
+        versionCode = providers.gradleProperty("llamaditapp.caregiverVersionCode").orNull?.toInt() ?: 12
+        versionName = providers.gradleProperty("llamaditapp.caregiverVersionName").orNull ?: "1.7"
         // Servidor de actualizaciones (el mismo que el launcher): -Pllamaditapp.updateUrl=https://…/
         // o en gradle.properties. Vacío = sin actualizaciones por internet.
         buildConfigField("String", "UPDATE_URL", "\"${providers.gradleProperty("llamaditapp.updateUrl").getOrElse("")}\"")

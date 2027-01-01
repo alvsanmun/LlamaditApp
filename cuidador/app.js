@@ -107,6 +107,23 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const $ = sel => document.querySelector(sel);
 const app = $('#app');
 
+/**
+ * Títulos con una palabra que no cabe en la línea (letra grande del móvil, otros idiomas): se
+ * hacen un poco más pequeños para no partirla por la mitad.
+ */
+function fitTitles() {
+  for (const el of app.querySelectorAll('h1, .section-row .title, .home-item .nm, .week th')) {
+    el.style.zoom = '';
+    el.style.overflowWrap = 'normal';
+    el.style.hyphens = 'manual';
+    const room = el.clientWidth, needed = el.scrollWidth;
+    if (room && needed > room) el.style.zoom = Math.max(0.6, (room - 1) / needed);
+    el.style.overflowWrap = el.style.hyphens = '';
+  }
+}
+new MutationObserver(fitTitles).observe(app, { childList: true });
+addEventListener('resize', fitTitles);
+
 let toastTimer;
 function toast(text, ms = 3500) {
   const t = $('#toast');
@@ -1563,7 +1580,7 @@ function viewScreen() {
   app.innerHTML = `${top(tr`Pantalla principal`, 'device')}
     <p class="hint" style="margin:0 4px 10px">${tr`Qué botones se ven, su tamaño y su orden (de arriba abajo). El reloj siempre se ve: es la entrada al panel.`}</p>
     <div class="card">
-      ${layout.map((e, i) => `<div class="home-item">
+      ${layout.map((e, i) => `<div class="home-item${/^(CLOCK|BATTERY)$/.test(e.item) ? '' : ' sized'}">
         <label class="switch"><input type="checkbox" data-vis="${i}" ${e.visible ? 'checked' : ''} ${e.item === 'CLOCK' ? 'disabled' : ''} aria-label="${esc(HOME_ITEMS[e.item] || e.item)}"><i></i></label>
         <span class="nm">${esc(HOME_ITEMS[e.item] || e.item)}</span>
         ${/^(CLOCK|BATTERY)$/.test(e.item) ? '' : `<select data-size="${i}">${Object.entries(SIZES).map(([k, t]) => `<option value="${k}" ${e.size === k ? 'selected' : ''}>${t}</option>`).join('')}</select>`}
@@ -1572,7 +1589,7 @@ function viewScreen() {
       </div>`).join('')}
     </div>
     <div class="label">${tr`Botón para volver`}</div>
-    <div class="card"><div class="choice-grid" style="grid-template-columns:1fr 1fr">
+    <div class="card"><div class="choice-grid">
       <button class="choice ${s.backButton === 'HOUSE_TOP' ? 'on' : ''}" data-back="HOUSE_TOP">${tr`Casa arriba`}</button>
       <button class="choice ${s.backButton === 'ARROW_BOTTOM' ? 'on' : ''}" data-back="ARROW_BOTTOM">${tr`Flecha abajo`}</button>
     </div></div>`;
@@ -1727,7 +1744,7 @@ function viewWeek() {
   const lowest = levels.length ? Math.min(...levels) : null;
   const lowDays = levels.filter(b => b <= limit).length;
   const table = (label, cell) => `<table class="week"><caption>${esc(label)}</caption>
-    <tr>${cols.map(c => `<th scope="col">${esc(c.d.toLocaleDateString(LOCALE, { weekday: 'short' }))}<br>${c.d.getDate()}</th>`).join('')}</tr>
+    <tr>${cols.map(c => `<th scope="col">${esc(c.d.toLocaleDateString(LOCALE, { weekday: 'short' }).slice(0, 3))}<br>${c.d.getDate()}</th>`).join('')}</tr>
     <tr>${cols.map(c => { const [text, cls] = cell(c); return `<td class="${cls}">${text}</td>`; }).join('')}</tr></table>`;
   app.innerHTML = `${top(tr`Resumen semanal`, 'device')}
     ${s.week ? '' : `<div class="card"><p class="warn">${tr`Para ver las llamadas perdidas y la batería, actualiza LlamaditApp en el móvil.`}</p></div>`}
