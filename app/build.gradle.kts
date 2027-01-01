@@ -14,8 +14,8 @@ android {
         applicationId = "com.launcherfacil.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 17
-        versionName = "1.12"
+        versionCode = 18
+        versionName = "1.13"
         // Servidor de actualizaciones por internet (update/Updater.kt): la carpeta donde
         // están version.json y los APK. Se pone en gradle.properties (o con -P al compilar);
         // vacío = sin actualizaciones por internet.

@@ -336,10 +336,13 @@
     <string name="cg_remote_battery_warn">Android può interrompere la connessione quando il telefono è a riposo: le richieste arriverebbero in ritardo.</string>
     <string name="cg_remote_battery_button">Consenti il funzionamento in background</string>
     <string name="cg_remote_noname">Senza nome</string>
-    <string name="cg_remote_setup_hint">Ogni famiglia usa il proprio progetto Firebase, gratuito e con il proprio account Google. Passi: 1) crea il progetto con la guida; 2) apri l\'app o il sito dell\'assistente e incolla i dati del progetto; 3) scatta qui una foto al codice QR che ti mostra.</string>
+    <string name="cg_remote_setup_hint">Ogni famiglia usa il proprio progetto Firebase, gratuito e con il proprio account Google. Passi: 1) crea il progetto con la guida; 2) apri l\'app o il sito dell\'assistente e incolla i dati del progetto; 3) leggi qui il codice QR che ti mostra.</string>
     <string name="cg_remote_guide">Guida: %1$s</string>
-    <string name="cg_remote_scan_camera">Scatta una foto al codice QR</string>
+    <string name="cg_remote_scan_camera">Leggi il codice QR</string>
     <string name="cg_remote_scan_gallery">Scegli una foto del codice QR</string>
+    <string name="cg_remote_scan_aim">Inquadra il codice mostrato dall\'app o dal sito dell\'assistente. Si collega da solo, senza scattare foto.</string>
+    <string name="cg_remote_scan_other">Quel codice non è di LlamaditApp. Cerca quello di «Aggiungi un telefono», nell\'app dell\'assistente.</string>
+    <string name="cg_remote_scan_no_camera">Impossibile usare la fotocamera. Torna indietro e usa «Scegli una foto del codice QR».</string>
     <string name="cg_remote_scan_invalid">Nessun codice LlamaditApp trovato nella foto. Riprova, più vicino e senza riflessi.</string>
     <string name="cg_remote_scan_expired">Quel codice non è più valido. Chiedine uno nuovo nell\'app o sul sito dell\'assistente.</string>
     <string name="cg_remote_scan_failed">Impossibile connettersi. Controlla i dati mobili e che il progetto Firebase sia preparato come dice la guida.</string>

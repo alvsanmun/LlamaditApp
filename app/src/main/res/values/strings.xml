@@ -366,10 +366,13 @@
     <string name="cg_remote_noname">No name</string>
     <!-- Guía para crear el proyecto de Firebase de la familia (no se traduce). -->
     <string name="remote_guide_url" translatable="false">https://github.com/alvsanmun/LlamaditApp/blob/main/docs/GESTION-A-DISTANCIA.md</string>
-    <string name="cg_remote_setup_hint">Each family uses its own Firebase project, free and with its own Google account. Steps: 1) create the project with the guide; 2) open the caregiver app or website and paste the project details; 3) take a photo here of the QR code it shows you.</string>
+    <string name="cg_remote_setup_hint">Each family uses its own Firebase project, free and with its own Google account. Steps: 1) create the project with the guide; 2) open the caregiver app or website and paste the project details; 3) scan the QR code it shows you here.</string>
     <string name="cg_remote_guide">Guide: %1$s</string>
-    <string name="cg_remote_scan_camera">Take a photo of the QR code</string>
+    <string name="cg_remote_scan_camera">Scan the QR code</string>
     <string name="cg_remote_scan_gallery">Choose a photo of the QR code</string>
+    <string name="cg_remote_scan_aim">Point the camera at the code shown in the caregiver app or website. It links by itself, no photo needed.</string>
+    <string name="cg_remote_scan_other">That code is not from LlamaditApp. Look for the one shown by “Add a phone” in the caregiver app.</string>
+    <string name="cg_remote_scan_no_camera">The camera cannot be used. Go back and use “Choose a photo of the QR code”.</string>
     <string name="cg_remote_scan_invalid">No LlamaditApp code was found in the photo. Try again, closer and without reflections.</string>
     <string name="cg_remote_scan_expired">That code is no longer valid. Ask for a new one in the caregiver app or website.</string>
     <string name="cg_remote_scan_failed">Could not connect. Check the mobile data and that the Firebase project is set up as the guide says.</string>

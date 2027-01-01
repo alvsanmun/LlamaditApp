@@ -214,17 +214,18 @@ Se hace una vez por cada cuidador. Lo más fácil es tener los dos móviles dela
 ### 4.2. En el móvil de la persona
 
 1. Mantén pulsado el **reloj 5 segundos**, escribe el **PIN** y entra en el apartado **Gestión a distancia**.
-2. Pulsa **Hacer una foto al código QR** y fotografía el código que enseña la app o la web del cuidador (de cerca, sin reflejos, y pulsa el botón de aceptar la foto).
+2. Pulsa **Leer el código QR** y apunta con la cámara al código que enseña la app o la web del cuidador. No hay que hacer ninguna foto: en cuanto lo ve, vibra y se vincula solo. (Antes de la versión 1.13, el botón se llama **Hacer una foto al código QR** y hay que hacer la foto y aceptarla.)
    - **Si no estás junto a la persona:** haz una **captura de pantalla** del código, mándala al móvil de la persona (por WhatsApp, por ejemplo) y allí usa **Elegir una foto del código QR**.
 3. En unos segundos sale **Conectado** y tu nombre en **Cuidadores vinculados**. La app o la web del cuidador abre sola la ficha del móvil.
 
 <table><tr>
-<td><img src="img/distancia/v01-panel-sin-conectar.jpg" width="200" alt="Gestión a distancia sin conectar: hacer o elegir una foto del QR"></td>
+<td><img src="img/distancia/v01-panel-sin-conectar.jpg" width="200" alt="Gestión a distancia sin conectar: leer el código QR"></td>
+<td><img src="img/distancia/v05-leer-qr.jpg" width="200" alt="La cámara de LlamaditApp leyendo el código QR"></td>
 <td><img src="img/distancia/v02-galeria.jpg" width="200" alt="Elegir la foto del código"></td>
 <td><img src="img/distancia/v03-vinculado.jpg" width="200" alt="Conectado y cuidador vinculado"></td>
 <td><img src="img/distancia/v04-segundo-plano.jpg" width="200" alt="Permitir que funcione en segundo plano"></td>
 </tr><tr>
-<td align="center">① <b>Hacer una foto al código QR</b></td><td align="center">② (o elegir la captura)</td><td align="center">③ <b>Conectado</b> y vinculado</td><td align="center">④ <b>Permitir</b></td>
+<td align="center">① <b>Leer el código QR</b></td><td align="center">② Apunta al código</td><td align="center">③ (o elige la captura)</td><td align="center">④ <b>Conectado</b> y vinculado</td><td align="center">⑤ <b>Permitir</b></td>
 </tr></table>
 
 4. Si en el panel aparece el aviso **"Android puede cortar la conexión cuando el móvil está en reposo"**, pulsa **Permitir que funcione en segundo plano** y después **Permitir**. Así las peticiones llegan aunque la pantalla esté apagada.
@@ -323,4 +324,4 @@ Los ajustes del móvil nuevo se cambian por los de la copia; las personas que ya
 
 **El móvil dice que el código ya no vale.** Han pasado más de 15 minutos o ya se usó: crea otro en la app o la web del cuidador.
 
-**No encuentra el código en la foto.** Hazla más de cerca, con el código entero dentro de la foto y sin reflejos. También puedes subir el brillo de la pantalla que enseña el código.
+**No lee el código.** Acerca o aleja un poco el móvil, con el código entero dentro del recuadro y sin reflejos. También puedes subir el brillo de la pantalla que enseña el código.

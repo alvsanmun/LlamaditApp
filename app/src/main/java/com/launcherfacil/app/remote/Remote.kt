@@ -63,7 +63,7 @@ import org.json.JSONObject
  * **Cada familia usa su propio proyecto de Firebase** (decisión del 2026-11-02: el autor
  * no quiere guardar los datos de nadie). La app no lleva ningún proyecto dentro: el
  * cuidador lo crea con la guía (docs/GESTION-A-DISTANCIA.md), pega sus datos en la web
- * y la web le enseña un QR con esos datos y una invitación; aquí se le hace una foto
+ * y la web le enseña un QR con esos datos y una invitación; aquí se lee con la cámara
  * ([linkFromQr]) y el móvil se conecta a ese proyecto.
  *
  * - `devices/{uid}`: este móvil (uid anónimo). Guarda la lista de cuidadores vinculados
@@ -245,6 +245,9 @@ object Remote {
         if (project.projectId.isBlank() || project.apiKey.isBlank() || token.length < 20) null
         else Invite(project, token)
     }.getOrNull()
+
+    /** El texto de un código QR es una invitación de la app o la web del cuidador. */
+    fun isInvite(text: String) = parseInvite(text) != null
 
     /**
      * Vincula al cuidador del QR. Si el móvil aún no está conectado a ningún proyecto, se

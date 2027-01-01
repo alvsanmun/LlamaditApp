@@ -56,13 +56,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.launcherfacil.app.R
-import com.launcherfacil.app.gohome.cameraUri
 import com.launcherfacil.app.kiosk.Kiosk
 import com.launcherfacil.app.remote.Remote
 import com.launcherfacil.app.remote.readQr
 import kotlinx.coroutines.launch
-
-private const val QR_FILE = "qr.jpg"
 
 /** Resumen de la portada para el apartado "Gestión a distancia". */
 @Composable
@@ -79,7 +76,7 @@ internal fun remoteSummary(context: Context): Pair<String, Boolean> {
 
 /**
  * Gestión a distancia. Cada familia usa su propio proyecto de Firebase: el móvil se
- * conecta haciendo una foto al código QR que enseña la web del cuidador, que lleva los
+ * conecta leyendo el código QR que enseña la app o la web del cuidador, que lleva los
  * datos del proyecto y una invitación. Aquí también el nombre con el que sale la
  * persona, la lista de cuidadores vinculados y desconectar.
  */
@@ -97,7 +94,8 @@ internal fun RemotePage(onBack: () -> Unit) {
     var unlink by remember { mutableStateOf<Remote.Caregiver?>(null) }
     var askDisconnect by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    // Resultado de la última foto: texto y si es un aviso.
+    var scanning by remember { mutableStateOf(false) }
+    // Resultado del último código: texto y si es un aviso.
     var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     // QR de otro proyecto, pendiente de confirmar el cambio: (proyecto, texto del QR).
     var otherProject by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -140,37 +138,44 @@ internal fun RemotePage(onBack: () -> Unit) {
             link(text)
         }
     }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        if (ok) gotPhoto(cameraUri(context, QR_FILE))
-    }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null) gotPhoto(uri)
     }
-    // La cámara y la galería son otras apps: se sale un momento del quiosco.
-    fun leaveKiosk() {
-        Kiosk.unlock(activity)
+
+    if (scanning) {
+        QrScanPage(onBack = { scanning = false }) { text ->
+            scanning = false
+            link(text)
+        }
+        return
     }
 
     @Composable
     fun ScanButtons() {
-        if (busy) {
-            Text(stringResource(R.string.cg_remote_status_connecting), color = CgMuted, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-            return
-        }
+        if (busy) return
         ActionButton(stringResource(R.string.cg_remote_scan_camera), {
-            leaveKiosk()
-            camera.launch(cameraUri(context, QR_FILE))
+            message = null
+            scanning = true
         }, color = CgAccent)
         ActionButton(stringResource(R.string.cg_remote_scan_gallery), {
-            leaveKiosk()
+            // La galería es otra app: se sale un momento del quiosco.
+            Kiosk.unlock(activity)
             gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
         })
-        message?.let { (text, warn) ->
-            Text(text, color = if (warn) CgWarn else Color(0xFF2E7D32), fontSize = 16.sp, fontWeight = FontWeight.ExtraBold)
+    }
+
+    // Arriba del todo: al volver de la cámara la página empieza por el principio.
+    @Composable
+    fun ScanResult() {
+        val (text, color) = when {
+            busy -> stringResource(R.string.cg_remote_status_connecting) to CgMuted
+            else -> message?.let { (text, warn) -> text to if (warn) CgWarn else Color(0xFF2E7D32) } ?: return
         }
+        CgCard { Text(text, color = color, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold) }
     }
 
     CgPage(stringResource(R.string.cg_remote), R.drawable.ic_chevron_left, onBack) {
+        ScanResult()
         CgHint(stringResource(R.string.cg_remote_hint))
 
         if (project == null) {

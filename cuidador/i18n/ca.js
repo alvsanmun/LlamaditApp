@@ -179,7 +179,7 @@ export default {
   "Crear el código QR": "Crear el codi QR",
   "Elige primero de qué familia es el móvil.": "Tria primer de quina família és el mòbil.",
   "No se ha podido crear el código: {0}. Comprueba la conexión y las reglas del proyecto (guía).": "No s'ha pogut crear el codi: {0}. Comprova la connexió i les regles del projecte (guia).",
-  "En el móvil de la persona: mantén pulsado el reloj 5 segundos, escribe el PIN, entra en <b>Gestión a distancia</b> y pulsa <b>Hacer una foto al código QR</b>. Enfoca este código.": "Al mòbil de la persona: mantén premut el rellotge 5 segons, escriu el PIN, entra a <b>Gestió a distància</b> i prem <b>Fer una foto al codi QR</b>. Enfoca aquest codi.",
+  "En el móvil de la persona: mantén pulsado el reloj 5 segundos, escribe el PIN, entra en <b>Gestión a distancia</b> y pulsa <b>Leer el código QR</b> (o <b>Hacer una foto al código QR</b>, si su LlamaditApp es anterior a la 1.13). Enfoca este código.": "Al mòbil de la persona: mantén premut el rellotge 5 segons, escriu el PIN, entra a <b>Gestió a distància</b> i prem <b>Llegir el codi QR</b> (o <b>Fer una foto al codi QR</b>, si la seva LlamaditApp és anterior a la 1.13). Enfoca aquest codi.",
   "Si no estás junto a ella, haz una captura de esta pantalla, mándala al móvil de la persona y allí usa <b>Elegir una foto del código QR</b>.": "Si no hi ets al costat, fes una captura d'aquesta pantalla, envia-la al mòbil de la persona i allà fes servir <b>Triar una foto del codi QR</b>.",
   "Crear otro código": "Crear un altre codi",
   "Vale {0}:{1} más.": "Val {0}:{1} més.",

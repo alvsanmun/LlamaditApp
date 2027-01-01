@@ -179,7 +179,7 @@ export default {
   "Crear el código QR": "Sortu QR kodea",
   "Elige primero de qué familia es el móvil.": "Aukeratu lehenik zein familiatakoa den mugikorra.",
   "No se ha podido crear el código: {0}. Comprueba la conexión y las reglas del proyecto (guía).": "Ezin izan da kodea sortu: {0}. Egiaztatu konexioa eta proiektuaren arauak (gida).",
-  "En el móvil de la persona: mantén pulsado el reloj 5 segundos, escribe el PIN, entra en <b>Gestión a distancia</b> y pulsa <b>Hacer una foto al código QR</b>. Enfoca este código.": "Pertsonaren mugikorrean: eduki erlojua sakatuta 5 segundoz, idatzi PINa, sartu <b>Urruneko kudeaketa</b> atalean eta sakatu <b>Atera argazki bat QR kodeari</b>. Fokatu kode hau.",
+  "En el móvil de la persona: mantén pulsado el reloj 5 segundos, escribe el PIN, entra en <b>Gestión a distancia</b> y pulsa <b>Leer el código QR</b> (o <b>Hacer una foto al código QR</b>, si su LlamaditApp es anterior a la 1.13). Enfoca este código.": "Pertsonaren mugikorrean: eduki erlojua sakatuta 5 segundoz, idatzi PINa, sartu <b>Urruneko kudeaketa</b> atalean eta sakatu <b>Irakurri QR kodea</b> (edo <b>Atera argazki bat QR kodeari</b>, bere LlamaditApp 1.13 baino zaharragoa bada). Fokatu kode hau.",
   "Si no estás junto a ella, haz una captura de esta pantalla, mándala al móvil de la persona y allí usa <b>Elegir una foto del código QR</b>.": "Haren ondoan ez bazaude, egin pantaila honen argazkia, bidali pertsonaren mugikorrera eta erabili han <b>Aukeratu QR kodearen argazki bat</b>.",
   "Crear otro código": "Sortu beste kode bat",
   "Vale {0}:{1} más.": "{0}:{1} gehiago balio du.",

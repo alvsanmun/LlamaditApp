@@ -1149,7 +1149,7 @@ function viewLink() {
     $('#qr').innerHTML = `<div class="card qr-card">
         <div class="qr">${qrSvg(payload)}</div>
         <p class="hint" id="left"></p>
-        <p class="hint">${tr`En el móvil de la persona: mantén pulsado el reloj 5 segundos, escribe el PIN, entra en <b>Gestión a distancia</b> y pulsa <b>Hacer una foto al código QR</b>. Enfoca este código.`}</p>
+        <p class="hint">${tr`En el móvil de la persona: mantén pulsado el reloj 5 segundos, escribe el PIN, entra en <b>Gestión a distancia</b> y pulsa <b>Leer el código QR</b> (o <b>Hacer una foto al código QR</b>, si su LlamaditApp es anterior a la 1.13). Enfoca este código.`}</p>
         <p class="hint">${tr`Si no estás junto a ella, haz una captura de esta pantalla, mándala al móvil de la persona y allí usa <b>Elegir una foto del código QR</b>.`}</p>
       </div>`;
     $('#go').textContent = tr`Crear otro código`;

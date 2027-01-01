@@ -336,10 +336,13 @@
     <string name="cg_remote_battery_warn">Android peut couper la connexion quand le téléphone est en veille : les demandes mettraient du temps à arriver.</string>
     <string name="cg_remote_battery_button">Autoriser le fonctionnement en arrière-plan</string>
     <string name="cg_remote_noname">Sans nom</string>
-    <string name="cg_remote_setup_hint">Chaque famille utilise son propre projet Firebase, gratuit et avec son compte Google. Étapes : 1) créez le projet avec le guide ; 2) ouvrez l\'appli ou le site de l\'aidant et collez les données du projet ; 3) prenez ici une photo du code QR qu\'il affiche.</string>
+    <string name="cg_remote_setup_hint">Chaque famille utilise son propre projet Firebase, gratuit et avec son compte Google. Étapes : 1) créez le projet avec le guide ; 2) ouvrez l\'appli ou le site de l\'aidant et collez les données du projet ; 3) scannez ici le code QR qu\'il affiche.</string>
     <string name="cg_remote_guide">Guide : %1$s</string>
-    <string name="cg_remote_scan_camera">Prendre une photo du code QR</string>
+    <string name="cg_remote_scan_camera">Scanner le code QR</string>
     <string name="cg_remote_scan_gallery">Choisir une photo du code QR</string>
+    <string name="cg_remote_scan_aim">Dirigez l\'appareil photo vers le code affiché par l\'appli ou le site de l\'aidant. L\'association se fait toute seule, sans prendre de photo.</string>
+    <string name="cg_remote_scan_other">Ce code n\'est pas de LlamaditApp. Cherchez celui de « Ajouter un téléphone », dans l\'appli de l\'aidant.</string>
+    <string name="cg_remote_scan_no_camera">Impossible d\'utiliser l\'appareil photo. Revenez en arrière et utilisez « Choisir une photo du code QR ».</string>
     <string name="cg_remote_scan_invalid">Aucun code LlamaditApp trouvé sur la photo. Réessayez, plus près et sans reflets.</string>
     <string name="cg_remote_scan_expired">Ce code n\'est plus valable. Demandez-en un nouveau dans l\'appli ou sur le site de l\'aidant.</string>
     <string name="cg_remote_scan_failed">Connexion impossible. Vérifiez les données mobiles et que le projet Firebase est préparé comme l\'indique le guide.</string>

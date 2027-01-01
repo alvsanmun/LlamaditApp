@@ -336,10 +336,13 @@
     <string name="cg_remote_battery_warn">Android puede cortar la conexión cuando el móvil está en reposo: las peticiones tardarían en llegar.</string>
     <string name="cg_remote_battery_button">Permitir que funcione en segundo plano</string>
     <string name="cg_remote_noname">Sin nombre</string>
-    <string name="cg_remote_setup_hint">Cada familia usa su propio proyecto de Firebase, gratuito y con su cuenta de Google. Pasos: 1) crea el proyecto con la guía; 2) abre la app o la web del cuidador y pega los datos del proyecto; 3) haz aquí una foto al código QR que te enseña.</string>
+    <string name="cg_remote_setup_hint">Cada familia usa su propio proyecto de Firebase, gratuito y con su cuenta de Google. Pasos: 1) crea el proyecto con la guía; 2) abre la app o la web del cuidador y pega los datos del proyecto; 3) lee aquí el código QR que te enseña.</string>
     <string name="cg_remote_guide">Guía: %1$s</string>
-    <string name="cg_remote_scan_camera">Hacer una foto al código QR</string>
+    <string name="cg_remote_scan_camera">Leer el código QR</string>
     <string name="cg_remote_scan_gallery">Elegir una foto del código QR</string>
+    <string name="cg_remote_scan_aim">Apunta con la cámara al código que enseña la app o la web del cuidador. Se vincula solo, sin hacer ninguna foto.</string>
+    <string name="cg_remote_scan_other">Ese código no es de LlamaditApp. Busca el que sale en «Añadir un móvil», en la app del cuidador.</string>
+    <string name="cg_remote_scan_no_camera">No se puede usar la cámara. Vuelve y usa «Elegir una foto del código QR».</string>
     <string name="cg_remote_scan_invalid">No se ha encontrado un código de LlamaditApp en la foto. Prueba otra vez, más cerca y sin reflejos.</string>
     <string name="cg_remote_scan_expired">Ese código ya no vale. Pide uno nuevo en la app o la web del cuidador.</string>
     <string name="cg_remote_scan_failed">No se ha podido conectar. Comprueba los datos móviles y que el proyecto de Firebase esté preparado como dice la guía.</string>

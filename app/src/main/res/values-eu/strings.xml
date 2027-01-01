@@ -336,10 +336,13 @@
     <string name="cg_remote_battery_warn">Android-ek konexioa eten dezake mugikorra atsedenean dagoenean: eskaerek denbora beharko lukete iristeko.</string>
     <string name="cg_remote_battery_button">Baimendu atzeko planoan funtzionatzea</string>
     <string name="cg_remote_noname">Izenik gabe</string>
-    <string name="cg_remote_setup_hint">Familia bakoitzak bere Firebase proiektua erabiltzen du, doakoa eta bere Google kontuarekin. Urratsak: 1) sortu proiektua gidarekin; 2) ireki zaintzailearen aplikazioa edo webgunea eta itsatsi proiektuaren datuak; 3) atera hemen erakusten dizun QR kodeari argazki bat.</string>
+    <string name="cg_remote_setup_hint">Familia bakoitzak bere Firebase proiektua erabiltzen du, doakoa eta bere Google kontuarekin. Urratsak: 1) sortu proiektua gidarekin; 2) ireki zaintzailearen aplikazioa edo webgunea eta itsatsi proiektuaren datuak; 3) irakurri hemen erakusten dizun QR kodea.</string>
     <string name="cg_remote_guide">Gida: %1$s</string>
-    <string name="cg_remote_scan_camera">Atera argazki bat QR kodeari</string>
+    <string name="cg_remote_scan_camera">Irakurri QR kodea</string>
     <string name="cg_remote_scan_gallery">Aukeratu QR kodearen argazki bat</string>
+    <string name="cg_remote_scan_aim">Zuzendu kamera zaintzailearen aplikazioak edo webguneak erakusten duen kodera. Bere kabuz lotzen da, argazkirik atera gabe.</string>
+    <string name="cg_remote_scan_other">Kode hori ez da LlamaditApp-ena. Bilatu zaintzailearen aplikazioan «Gehitu mugikor bat» atalean agertzen dena.</string>
+    <string name="cg_remote_scan_no_camera">Ezin da kamera erabili. Itzuli eta erabili «Aukeratu QR kodearen argazki bat».</string>
     <string name="cg_remote_scan_invalid">Ez da LlamaditApp-en koderik aurkitu argazkian. Saiatu berriro, gertuago eta islarik gabe.</string>
     <string name="cg_remote_scan_expired">Kode hori ez da baliozkoa. Eskatu berri bat zaintzailearen aplikazioan edo webgunean.</string>
     <string name="cg_remote_scan_failed">Ezin izan da konektatu. Egiaztatu datu mugikorrak eta Firebase proiektua gidak dioen bezala prestatuta dagoela.</string>

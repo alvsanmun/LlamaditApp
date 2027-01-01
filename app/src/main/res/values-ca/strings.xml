@@ -336,10 +336,13 @@
     <string name="cg_remote_battery_warn">Android pot tallar la connexió quan el mòbil està en repòs: les peticions trigarien a arribar.</string>
     <string name="cg_remote_battery_button">Permetre que funcioni en segon pla</string>
     <string name="cg_remote_noname">Sense nom</string>
-    <string name="cg_remote_setup_hint">Cada família fa servir el seu propi projecte de Firebase, gratuït i amb el seu compte de Google. Passos: 1) crea el projecte amb la guia; 2) obre l\'app o la web del cuidador i enganxa les dades del projecte; 3) fes aquí una foto al codi QR que et mostra.</string>
+    <string name="cg_remote_setup_hint">Cada família fa servir el seu propi projecte de Firebase, gratuït i amb el seu compte de Google. Passos: 1) crea el projecte amb la guia; 2) obre l\'app o la web del cuidador i enganxa les dades del projecte; 3) llegeix aquí el codi QR que et mostra.</string>
     <string name="cg_remote_guide">Guia: %1$s</string>
-    <string name="cg_remote_scan_camera">Fer una foto al codi QR</string>
+    <string name="cg_remote_scan_camera">Llegir el codi QR</string>
     <string name="cg_remote_scan_gallery">Triar una foto del codi QR</string>
+    <string name="cg_remote_scan_aim">Apunta amb la càmera al codi que mostra l\'app o la web del cuidador. Es vincula sol, sense fer cap foto.</string>
+    <string name="cg_remote_scan_other">Aquest codi no és de LlamaditApp. Busca el que surt a «Afegir un mòbil», a l\'app del cuidador.</string>
+    <string name="cg_remote_scan_no_camera">No es pot fer servir la càmera. Torna enrere i fes servir «Triar una foto del codi QR».</string>
     <string name="cg_remote_scan_invalid">No s\'ha trobat cap codi de LlamaditApp a la foto. Torna-ho a provar, més a prop i sense reflexos.</string>
     <string name="cg_remote_scan_expired">Aquest codi ja no és vàlid. Demana\'n un de nou a l\'app o la web del cuidador.</string>
     <string name="cg_remote_scan_failed">No s\'ha pogut connectar. Comprova les dades mòbils i que el projecte de Firebase estigui preparat com diu la guia.</string>

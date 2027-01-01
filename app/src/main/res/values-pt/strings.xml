@@ -336,10 +336,13 @@
     <string name="cg_remote_battery_warn">O Android pode cortar a ligação quando o telemóvel está em repouso: os pedidos demorariam a chegar.</string>
     <string name="cg_remote_battery_button">Permitir que funcione em segundo plano</string>
     <string name="cg_remote_noname">Sem nome</string>
-    <string name="cg_remote_setup_hint">Cada família usa o seu próprio projeto Firebase, gratuito e com a sua conta Google. Passos: 1) cria o projeto com o guia; 2) abre a app ou o site do cuidador e cola os dados do projeto; 3) tira aqui uma fotografia ao código QR que ele mostra.</string>
+    <string name="cg_remote_setup_hint">Cada família usa o seu próprio projeto Firebase, gratuito e com a sua conta Google. Passos: 1) cria o projeto com o guia; 2) abre a app ou o site do cuidador e cola os dados do projeto; 3) lê aqui o código QR que ele mostra.</string>
     <string name="cg_remote_guide">Guia: %1$s</string>
-    <string name="cg_remote_scan_camera">Tirar uma fotografia ao código QR</string>
+    <string name="cg_remote_scan_camera">Ler o código QR</string>
     <string name="cg_remote_scan_gallery">Escolher uma fotografia do código QR</string>
+    <string name="cg_remote_scan_aim">Aponta a câmara para o código que a app ou o site do cuidador mostra. Liga-se sozinho, sem tirar nenhuma fotografia.</string>
+    <string name="cg_remote_scan_other">Esse código não é da LlamaditApp. Procura o que aparece em «Adicionar um telemóvel», na app do cuidador.</string>
+    <string name="cg_remote_scan_no_camera">Não é possível usar a câmara. Volta atrás e usa «Escolher uma fotografia do código QR».</string>
     <string name="cg_remote_scan_invalid">Não foi encontrado nenhum código da LlamaditApp na fotografia. Tenta outra vez, mais perto e sem reflexos.</string>
     <string name="cg_remote_scan_expired">Esse código já não é válido. Pede um novo na app ou no site do cuidador.</string>
     <string name="cg_remote_scan_failed">Não foi possível ligar. Verifica os dados móveis e se o projeto Firebase está preparado como diz o guia.</string>

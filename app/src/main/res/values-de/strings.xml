@@ -336,10 +336,13 @@
     <string name="cg_remote_battery_warn">Android kann die Verbindung im Ruhezustand trennen: Anfragen würden verspätet ankommen.</string>
     <string name="cg_remote_battery_button">Im Hintergrund arbeiten lassen</string>
     <string name="cg_remote_noname">Ohne Namen</string>
-    <string name="cg_remote_setup_hint">Jede Familie nutzt ihr eigenes Firebase-Projekt, kostenlos und mit ihrem Google-Konto. Schritte: 1) Projekt mit der Anleitung erstellen; 2) die App oder Website für Betreuende öffnen und die Projektdaten einfügen; 3) hier ein Foto des angezeigten QR-Codes machen.</string>
+    <string name="cg_remote_setup_hint">Jede Familie nutzt ihr eigenes Firebase-Projekt, kostenlos und mit ihrem Google-Konto. Schritte: 1) Projekt mit der Anleitung erstellen; 2) die App oder Website für Betreuende öffnen und die Projektdaten einfügen; 3) hier den angezeigten QR-Code scannen.</string>
     <string name="cg_remote_guide">Anleitung: %1$s</string>
-    <string name="cg_remote_scan_camera">QR-Code fotografieren</string>
+    <string name="cg_remote_scan_camera">QR-Code scannen</string>
     <string name="cg_remote_scan_gallery">Foto des QR-Codes auswählen</string>
+    <string name="cg_remote_scan_aim">Die Kamera auf den Code in der App oder Website für Betreuende richten. Die Verbindung erfolgt von selbst, ohne Foto.</string>
+    <string name="cg_remote_scan_other">Dieser Code ist nicht von LlamaditApp. Der richtige steht in der App für Betreuende unter „Handy hinzufügen“.</string>
+    <string name="cg_remote_scan_no_camera">Die Kamera kann nicht verwendet werden. Zurückgehen und „Foto des QR-Codes auswählen“ benutzen.</string>
     <string name="cg_remote_scan_invalid">Auf dem Foto wurde kein LlamaditApp-Code gefunden. Noch einmal versuchen, näher und ohne Spiegelungen.</string>
     <string name="cg_remote_scan_expired">Dieser Code ist nicht mehr gültig. In der App oder auf der Website für Betreuende einen neuen anfordern.</string>
     <string name="cg_remote_scan_failed">Keine Verbindung möglich. Mobile Daten prüfen und ob das Firebase-Projekt wie in der Anleitung eingerichtet ist.</string>
