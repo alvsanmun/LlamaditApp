@@ -26,7 +26,7 @@ Hazlo en el ordenador y en este orden. A partir de la parte B, cada enlace te pi
 
 1. Abre **[Firebase](https://console.firebase.google.com)** con tu cuenta de Google y pulsa **Crear un proyecto de Firebase nuevo**.
 2. Ponle un nombre, por ejemplo `LlamaditApp Familia`. Si te pide aceptar las condiciones de Firebase, léelas antes de aceptar.
-3. Continúa hasta el final con **Gemini** y **Google Analytics desactivados**.
+3. Apaga los tres interruptores que te irá ofreciendo, porque no hacen falta: **Programa para desarrolladores de Google**, **Gemini** y **Google Analytics**.
 
 <table><tr>
 <td align="center"><img src="img/distancia/f01-consola-inicio.jpg" width="380" alt="Crear un proyecto"><br>① Crear un proyecto</td>
@@ -35,7 +35,7 @@ Hazlo en el ordenador y en este orden. A partir de la parte B, cada enlace te pi
 
 ### B. Deja entrar a los móviles
 
-1. Abre **[Authentication](https://console.firebase.google.com/project/_/authentication/providers)** y, si aparece, pulsa **Comenzar**.
+1. Abre **[Authentication](https://console.firebase.google.com/project/_/authentication/providers)** y pulsa **Comenzar**.
 2. Elige **Anónimo**, activa **Habilitar** y pulsa **Guardar**.
 
 > ⚠️ Deja **sin marcar** «Habilitar la limpieza automática»: borraría las vinculaciones a los 30 días.
@@ -48,8 +48,10 @@ Hazlo en el ordenador y en este orden. A partir de la parte B, cada enlace te pi
 ### C. Crea la base de datos
 
 1. Abre **[Firestore](https://console.firebase.google.com/project/_/firestore)** y pulsa **Crear base de datos**.
-2. Si te pregunta la edición, **Standard**. En ubicación, **europe-southwest1 (Madrid)** o la más cercana: después no se puede cambiar.
-3. Elige **modo de producción** y pulsa **Crear**.
+2. Deja la **edición Standard** y pulsa **Siguiente**.
+3. En **Ubicación** viene puesto Estados Unidos (`nam5`): cámbialo por **europe-southwest1 (Madrid)** o la más cercana y pulsa **Siguiente**. Después no se puede cambiar.
+4. Deja marcado el **modo de producción** y pulsa **Siguiente**.
+5. Verás un aviso sobre el plan de pago Blaze: es solo para las copias de seguridad de Google y **no lo necesitas**. No toques **Actualizar proyecto**; pulsa **Crear**.
 
 ### D. Pega las reglas de seguridad
 
@@ -136,7 +138,7 @@ service cloud.firestore {
 
 1. Abre **[la configuración del proyecto](https://console.firebase.google.com/project/_/settings/general)**, baja hasta **Tus apps** y pulsa el icono **`</>`** (Web). Si no lo ves, pulsa antes **Agregar app**.
 2. Ponle un alias, por ejemplo `Cuidador`, y pulsa **Registrar app**. No marques nada más.
-3. Copia el bloque que empieza por `const firebaseConfig` y **mándatelo a tu móvil**, por ejemplo por correo.
+3. Copia el **cuadro grande**, el de abajo, que contiene `const firebaseConfig` (el botón de arriba copia otra cosa), y **mándatelo a tu móvil**, por ejemplo por correo.
 
 <table><tr>
 <td align="center"><img src="img/distancia/f09-agregar-app.jpg" width="260" alt="Icono Web"><br>① Icono Web</td>
@@ -156,7 +158,7 @@ En **tu** móvil Android, no en el de la persona. (¿Prefieres el ordenador o ti
 
 1. Abre **[la página de descargas](https://github.com/alvsanmun/LlamaditApp/releases/latest)**, baja hasta **Assets** y toca **LlamaditApp-Cuidador-….apk**.
 2. Abre el archivo descargado. Si Android te lo pide, activa **Permitir de esta fuente**, vuelve atrás y toca **Instalar**.
-3. Abre la app, **pega los datos del proyecto** (o la invitación de otro cuidador) y toca **Guardar**.
+3. Abre la app, **permite las notificaciones**, **pega los datos del proyecto** (o la invitación de otro cuidador) y toca **Guardar**.
 
 > **Si sale un aviso:** Android y Play Protect pueden avisar porque la app no viene de Play Store. Sigue solo si la has descargado tú de la página del punto 1: **Más detalles → Instalar de todas formas**.
 > **En Samsung**, si no te deja, apaga un momento **Ajustes → Seguridad y privacidad → Bloqueador automático** y vuelve a activarlo al terminar.
@@ -175,7 +177,8 @@ En **tu** móvil Android, no en el de la persona. (¿Prefieres el ordenador o ti
 1. **En tu móvil:** pulsa **Añadir un móvil**, escribe tu nombre y pulsa **Crear el código QR**. Vale 15 minutos.
 2. **En el móvil de la persona:** mantén pulsado el **reloj 5 segundos**, escribe el **PIN** y entra en **Gestión a distancia**.
 3. Pulsa **Leer el código QR** y apunta con la cámara a tu pantalla. No hay que hacer ninguna foto: se vincula solo y debe salir **✓ Vinculado**. (Antes de la versión 1.13, el botón es **Hacer una foto al código QR**.)
-4. Si aparece **Permitir que funcione en segundo plano**, púlsalo y acepta. Así responde con la pantalla apagada.
+4. Escribe el **nombre de la persona**: así la verás en tu lista.
+5. Si aparece **Permitir que funcione en segundo plano**, púlsalo y acepta. Así responde con la pantalla apagada.
 
 > **¿No estáis juntos?** Manda una captura del código a su móvil. Allí, alguien tiene que usar **Elegir una foto del código QR**.
 
