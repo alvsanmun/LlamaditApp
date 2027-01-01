@@ -446,5 +446,10 @@ export default {
   "Pidiendo al móvil dónde está ahora… (hasta 1 minuto)": "On demande au téléphone où il est… (jusqu'à 1 minute)",
   "Última posición conocida, de {0}": "Dernière position connue, {0}",
   "El móvil no ha dado una más nueva: puede que ya no esté ahí.": "Le téléphone n'en a pas donné de plus récente : il n'y est peut-être plus.",
-  "Está aquí ahora": "Il est ici maintenant"
+  "Está aquí ahora": "Il est ici maintenant",
+  "Ver en grande": "Voir en grand",
+  "Así la verá en su móvil": "Ce que la personne verra sur son téléphone",
+  "No caben bien todos los botones: oculta alguno.": "Tous les boutons ne tiennent pas bien : masquez-en un.",
+  "Toca la imagen para verla en grande. Puede variar un poco según el móvil.": "Touchez l'image pour la voir en grand. Elle peut varier un peu selon le téléphone.",
+  "Cerrar": "Fermer"
 };

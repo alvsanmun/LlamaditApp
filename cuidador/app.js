@@ -20,6 +20,7 @@ import {
 } from './google-setup.js';
 
 import { tr, LANG, LANGS, LOCALE, setLang } from './i18n.js';
+import { homePreview } from './home-preview.js';
 
 const GUIDE_URL = 'https://github.com/alvsanmun/LlamaditApp/blob/main/docs/GESTION-A-DISTANCIA.md';
 const INVITE_MINUTES = 15;
@@ -1574,11 +1575,41 @@ function parseLayout(text) {
 }
 const encodeLayout = l => l.map(e => `${e.item}:${e.size}:${e.visible ? 1 : 0}`).join(',');
 
+/**
+ * El diseño que se está viendo: lo último que ha puesto el cuidador y, si no hay nada a medias,
+ * lo que dice el móvil. Así la vista previa cambia al momento, sin esperar su respuesta.
+ */
+function currentLayout() {
+  const published = st().homeLayout;
+  const draft = S.layoutDraft;
+  if (draft && (draft.id !== S.cur.id || draft.text === published || Date.now() > draft.until)) S.layoutDraft = null;
+  return parseLayout(S.layoutDraft?.text ?? published);
+}
+
+function saveLayout(layout) {
+  const draft = S.layoutDraft = { id: S.cur.id, text: encodeLayout(layout), until: Infinity };
+  render(true);
+  send('setHomeLayout', { layout: draft.text }).then(
+    // Hecho: el móvil publica su estado unos segundos después.
+    () => { draft.until = Date.now() + 15000; },
+    () => { if (S.layoutDraft === draft) { S.layoutDraft = null; render(); } });
+}
+
 function viewScreen() {
   const s = st();
-  const layout = parseLayout(s.homeLayout);
+  const layout = currentLayout();
+  const preview = layout.length ? homePreview({ layout, sosIcon: s.sosIcon, battery: s.battery, locale: LOCALE }) : null;
   app.innerHTML = `${top(tr`Pantalla principal`, 'device')}
     <p class="hint" style="margin:0 4px 10px">${tr`Qué botones se ven, su tamaño y su orden (de arriba abajo). El reloj siempre se ve: es la entrada al panel.`}</p>
+    ${preview ? `<div class="card phone-card">
+      <button class="phone" id="zoom" aria-label="${tr`Ver en grande`}"><img src="${preview.src}" alt=""></button>
+      <div>
+        <strong>${tr`Así la verá en su móvil`}</strong>
+        ${preview.tight ? `<p class="warn">${tr`No caben bien todos los botones: oculta alguno.`}</p>`
+          : `<p class="hint">${tr`Toca la imagen para verla en grande. Puede variar un poco según el móvil.`}</p>`}
+      </div>
+    </div>
+    ${S.view.zoom ? `<button class="phone-big" id="unzoom" aria-label="${tr`Cerrar`}"><img src="${preview.src}" alt=""></button>` : ''}` : ''}
     <div class="card">
       ${layout.map((e, i) => `<div class="home-item${/^(CLOCK|BATTERY)$/.test(e.item) ? '' : ' sized'}">
         <label class="switch"><input type="checkbox" data-vis="${i}" ${e.visible ? 'checked' : ''} ${e.item === 'CLOCK' ? 'disabled' : ''} aria-label="${esc(HOME_ITEMS[e.item] || e.item)}"><i></i></label>
@@ -1594,7 +1625,10 @@ function viewScreen() {
       <button class="choice ${s.backButton === 'ARROW_BOTTOM' ? 'on' : ''}" data-back="ARROW_BOTTOM">${tr`Flecha abajo`}</button>
     </div></div>`;
   bind();
-  const save = () => send('setHomeLayout', { layout: encodeLayout(layout) }).catch(() => {});
+  const save = () => saveLayout(layout);
+  const zoom = on => { S.view.zoom = on; render(true); };
+  $('#zoom')?.addEventListener('click', () => zoom(true));
+  $('#unzoom')?.addEventListener('click', () => zoom(false));
   app.querySelectorAll('[data-vis]').forEach(c => c.onchange = () => { layout[c.dataset.vis].visible = c.checked; save(); });
   app.querySelectorAll('[data-size]').forEach(c => c.onchange = () => { layout[c.dataset.size].size = c.value; save(); });
   app.querySelectorAll('[data-mv]').forEach(b => b.onclick = () => {
@@ -1919,7 +1953,7 @@ function viewPillForm() {
 
 function viewNews() {
   const s = st();
-  const layout = parseLayout(s.homeLayout);
+  const layout = currentLayout();
   const shown = layout.some(e => e.item === 'NEWS' && e.visible);
   const chosen = new Set(s.news || []);
   app.innerHTML = `${top(tr`Periódicos`, 'device')}
@@ -1933,7 +1967,7 @@ function viewNews() {
   bind();
   $('#nwon').onchange = e => {
     layout.forEach(x => { if (x.item === 'NEWS') x.visible = e.target.checked; });
-    send('setHomeLayout', { layout: encodeLayout(layout) }).catch(() => {});
+    saveLayout(layout);
   };
   Object.keys(PAPERS).forEach(id => $('#np' + id).onchange = e => {
     if (e.target.checked) chosen.add(id); else chosen.delete(id);
@@ -2143,6 +2177,8 @@ window.onAppUpdate = () => { if (S.view.name === 'home') render(true); };
 // Botón Atrás de Android en la app del cuidador: pulsa la flecha de la pantalla, si la hay.
 // Devuelve false en la primera pantalla (entonces la app se cierra).
 window.appBack = () => {
+  const zoomed = $('#unzoom');
+  if (zoomed) { zoomed.click(); return true; }
   const back = document.querySelector('.top .nav');
   if (!back) return false;
   back.click();

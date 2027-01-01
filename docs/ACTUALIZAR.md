@@ -132,6 +132,7 @@ Lo nuevo de las últimas versiones, todo desde el panel del cuidador:
 
 | Novedad | Dónde se explica |
 |---|---|
+| **Vista previa de la pantalla principal** (cuidador 1.8): mientras eliges los botones a distancia, ves cómo quedará el móvil de la persona; avisa si no caben todos | [Gestión a distancia](GESTION-A-DISTANCIA.md) |
 | **Botones que se leen enteros** (cuidador 1.7): los textos de los botones ya no se cortan, tampoco con la letra grande de Android ni en otros idiomas | [Gestión a distancia](GESTION-A-DISTANCIA.md) |
 | **Vincular sin hacer fotos** (1.13 y cuidador 1.6): LlamaditApp lee el código QR del cuidador directamente con la cámara y se vincula sola | [Gestión a distancia](GESTION-A-DISTANCIA.md#4-vincular-el-móvil-de-la-persona) |
 | **Datos siempre al día** (cuidador 1.5): las tomas, la batería y los avisos cambian solos, sin salir y volver a entrar, y los avisos de actualización ya no deforman la portada | [Gestión a distancia](GESTION-A-DISTANCIA.md) |

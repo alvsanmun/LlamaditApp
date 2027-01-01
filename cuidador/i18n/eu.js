@@ -446,5 +446,10 @@ export default {
   "Pidiendo al móvil dónde está ahora… (hasta 1 minuto)": "Mugikorrari orain non dagoen galdetzen… (gehienez minutu 1)",
   "Última posición conocida, de {0}": "Ezagututako azken kokapena: {0}",
   "El móvil no ha dado una más nueva: puede que ya no esté ahí.": "Mugikorrak ez du berriagorik eman: agian ez dago jada hor.",
-  "Está aquí ahora": "Hemen dago orain"
+  "Está aquí ahora": "Hemen dago orain",
+  "Ver en grande": "Handiago ikusi",
+  "Así la verá en su móvil": "Horrela ikusiko du bere mugikorrean",
+  "No caben bien todos los botones: oculta alguno.": "Botoi guztiak ez dira ondo sartzen: ezkutatu bat.",
+  "Toca la imagen para verla en grande. Puede variar un poco según el móvil.": "Ukitu irudia handiago ikusteko. Pixka bat alda daiteke mugikorraren arabera.",
+  "Cerrar": "Itxi"
 };

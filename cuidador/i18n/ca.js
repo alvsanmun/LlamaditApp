@@ -446,5 +446,10 @@ export default {
   "Pidiendo al móvil dónde está ahora… (hasta 1 minuto)": "Demanant al mòbil on és ara… (fins a 1 minut)",
   "Última posición conocida, de {0}": "Última posició coneguda, {0}",
   "El móvil no ha dado una más nueva: puede que ya no esté ahí.": "El mòbil no n'ha donat cap de més nova: potser ja no hi és.",
-  "Está aquí ahora": "És aquí ara"
+  "Está aquí ahora": "És aquí ara",
+  "Ver en grande": "Veure en gran",
+  "Así la verá en su móvil": "Així la veurà al seu mòbil",
+  "No caben bien todos los botones: oculta alguno.": "No hi caben bé tots els botons: amaga'n algun.",
+  "Toca la imagen para verla en grande. Puede variar un poco según el móvil.": "Toca la imatge per veure-la en gran. Pot variar una mica segons el mòbil.",
+  "Cerrar": "Tancar"
 };

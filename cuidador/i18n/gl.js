@@ -446,5 +446,10 @@ export default {
   "Pidiendo al móvil dónde está ahora… (hasta 1 minuto)": "Preguntando ao móbil onde está agora… (ata 1 minuto)",
   "Última posición conocida, de {0}": "Última posición coñecida, {0}",
   "El móvil no ha dado una más nueva: puede que ya no esté ahí.": "O móbil non deu unha máis nova: pode que xa non estea aí.",
-  "Está aquí ahora": "Está aquí agora"
+  "Está aquí ahora": "Está aquí agora",
+  "Ver en grande": "Ver en grande",
+  "Así la verá en su móvil": "Así a verá no seu móbil",
+  "No caben bien todos los botones: oculta alguno.": "Non caben ben todos os botóns: oculta algún.",
+  "Toca la imagen para verla en grande. Puede variar un poco según el móvil.": "Toca a imaxe para vela en grande. Pode variar un pouco segundo o móbil.",
+  "Cerrar": "Pechar"
 };

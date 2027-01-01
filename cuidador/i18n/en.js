@@ -446,5 +446,10 @@ export default {
   "Pidiendo al móvil dónde está ahora… (hasta 1 minuto)": "Asking the phone where it is now… (up to 1 minute)",
   "Última posición conocida, de {0}": "Last known position, from {0}",
   "El móvil no ha dado una más nueva: puede que ya no esté ahí.": "The phone has not given a newer one: it may no longer be there.",
-  "Está aquí ahora": "It is here now"
+  "Está aquí ahora": "It is here now",
+  "Ver en grande": "See it larger",
+  "Así la verá en su móvil": "How it will look on their phone",
+  "No caben bien todos los botones: oculta alguno.": "The buttons do not all fit well: hide one.",
+  "Toca la imagen para verla en grande. Puede variar un poco según el móvil.": "Tap the picture to see it larger. It may vary a little depending on the phone.",
+  "Cerrar": "Close"
 };

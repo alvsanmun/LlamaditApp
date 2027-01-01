@@ -446,5 +446,10 @@ export default {
   "Pidiendo al móvil dónde está ahora… (hasta 1 minuto)": "Das Handy wird gefragt, wo es gerade ist… (bis zu 1 Minute)",
   "Última posición conocida, de {0}": "Letzte bekannte Position, {0}",
   "El móvil no ha dado una más nueva: puede que ya no esté ahí.": "Das Handy hat keine neuere geliefert: Vielleicht ist es nicht mehr dort.",
-  "Está aquí ahora": "Es ist jetzt hier"
+  "Está aquí ahora": "Es ist jetzt hier",
+  "Ver en grande": "Groß anzeigen",
+  "Así la verá en su móvil": "So sieht es auf dem Handy aus",
+  "No caben bien todos los botones: oculta alguno.": "Nicht alle Tasten haben gut Platz: Blende eine aus.",
+  "Toca la imagen para verla en grande. Puede variar un poco según el móvil.": "Tippe auf das Bild, um es groß zu sehen. Je nach Handy kann es etwas abweichen.",
+  "Cerrar": "Schließen"
 };
